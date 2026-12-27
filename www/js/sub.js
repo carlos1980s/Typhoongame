@@ -8,7 +8,7 @@ export const SURF=-3.6,SCOPE=-24.5,MAXU=13.4;
 export function loadB64(s){const a=b64(s);return new Promise((r,j)=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(a.buffer,'',g=>r(g.scene),j))}
 export class Sub{
  constructor(g){this.o=new T.Group();this.o.rotation.order='YXZ';this.o.add(g);this.g=g;this.p={};const seen=new Set();
-  g.traverse(o=>{this.p[o.name]=o;if(o.isMesh){o.castShadow=o.receiveShadow=true;const m=o.material;if(!seen.has(m)){seen.add(m);if(m.map)m.map.anisotropy=8;if(!/Light/.test(m.name))wet(m);if(/Hull|Plating/.test(m.name))m.color.setScalar(1.7)}}});
+  g.traverse(o=>{this.p[o.name]=o;if(o.isMesh){o.castShadow=o.receiveShadow=true;const m=o.material;if(!seen.has(m)){seen.add(m);if(m.map)m.map.anisotropy=8;if(!/Light/.test(m.name))wet(m);if(/Hull|Plating|Deck/.test(m.name)){m.color.setRGB(1.30,1.42,1.60);m.envMapIntensity=.55}}}});
   this.hatch=Object.keys(this.p).filter(k=>/^Hatch_[PS]\d\d$/.test(k)).sort().map(k=>this.p[k]);this.mast=Object.keys(this.p).filter(k=>/^Mast_[A-Z][a-z]+$/.test(k)).map(k=>({o:this.p[k],y:this.p[k].position.y,v:0,t:0,n:k.slice(5)}));
   this.bx=[this.p.BowPlane_P.position.x,this.p.BowPlane_S.position.x];
   this.spot=new T.SpotLight(0xd8fff2,0,520,.55,1,1.0);this.spot.position.set(0,-1,-88);this.spot.target.position.set(0,-24,-240);this.o.add(this.spot,this.spot.target);

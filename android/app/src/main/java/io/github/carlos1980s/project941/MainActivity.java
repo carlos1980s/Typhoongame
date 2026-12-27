@@ -1,4 +1,4 @@
-package com.example.project941;
+package io.github.carlos1980s.project941;
 
 import android.os.Bundle;
 import android.view.WindowManager;

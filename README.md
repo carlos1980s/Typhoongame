@@ -23,7 +23,7 @@ The whole game is in `www`. It runs offline, with no accounts, ads or tracking.
 Every push builds an `.apk`. Open the Actions tab, choose the latest run and download `project-941-android-apk`.
 
 ## Before you publish
-- Change `com.example.project941` to your own app ID: in `capacitor.config.json`, `android/app/build.gradle`, the Java folder and package line, `strings.xml`, and the Xcode project.
+- Change `io.github.carlos1980s.project941` to your own app ID: in `capacitor.config.json`, `android/app/build.gradle`, the Java folder and package line, `strings.xml`, and the Xcode project.
 - You need a Google Play account and an Apple Developer account.
 - Expect an age rating for simulated violence, and a declaration of the missile content.
 

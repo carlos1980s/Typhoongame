@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">Project 941</string>
     <string name="title_activity_main">Project 941</string>
-    <string name="package_name">com.example.project941</string>
-    <string name="custom_url_scheme">com.example.project941</string>
+    <string name="package_name">io.github.carlos1980s.project941</string>
+    <string name="custom_url_scheme">io.github.carlos1980s.project941</string>
 </resources>
