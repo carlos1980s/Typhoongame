@@ -11,3 +11,9 @@ services:
       - path: /*
         name: X-Content-Type-Options
         value: nosniff
+      - path: /fonts/*
+        name: Cache-Control
+        value: public, max-age=604800
+      - path: /lib/*
+        name: Cache-Control
+        value: public, max-age=604800

@@ -1,4 +1,4 @@
-// The living crew: skinned sailors posed bone by bone, who work, walk, look at you, brace and run to damage
+import{grab,tex as getTex}from'./net.js';// The living crew: skinned sailors posed bone by bone, who work, walk, look at you, brace and run to damage
 import{b64}from'./sub.js';import * as T from '../lib/three.module.min.js';import{GLTFLoader}from'../lib/GLTFLoader.js';import{MeshoptDecoder}from'../lib/meshopt_decoder.module.js';import{clone}from'../lib/SkeletonUtils.js';
 const V=(x,y,z)=>new T.Vector3(x,y,z),q1=new T.Quaternion(),q2=new T.Quaternion(),d0=V(0,0,0),dp=V(0,0,0),rS=V(0,0,0),rT=V(0,0,0),rD=V(0,0,0),rE=V(0,0,0);
 // what each man's hands rest on: height, forward reach, half width, how busy
@@ -10,9 +10,9 @@ const POST=[['orlov','control',.95,-1.35,-.5,'stand'],['greshko','control',-1.6,
  ['kuzmin','crew',2.42,48.5,Math.PI/2,'work'],['mate2','crew',1.90,44.3,Math.PI/2,'sit','C'],['mate3','crew',3.50,45.6,-Math.PI/2,'sit','A'],['mate4','missile',-.86,20.4,-Math.PI/2,'work','C'],['mate5','missile',.86,32.8,Math.PI/2,'work','D'],['walker','missile',.3,14,0,'walk','A'],['walker2','control',-.35,-7,Math.PI,'walk','D']];
 export class Crew{
  constructor(ins){this.ins=ins;this.m=[];this.t=0;this.alarm=0}
- async load(tex){const ld=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),B={},tl=new T.TextureLoader(),tx=async(n,s)=>{const t=await tl.loadAsync('tex/'+n+'.jpg');t.flipY=false;if(s)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;return t};
+ async load(tex){const ld=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),B={},tl=new T.TextureLoader(),tx=async(n,s)=>{const t=await getTex(tl,n);t.flipY=false;if(s)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;return t};
   const[fold,eye]=await Promise.all([tx('fold_normal'),tx('crew_eye',1)]);
-  await Promise.all(['A','B','C','D'].map(async n=>{const a=b64((await import(`../models/crew_${n}.js`)).default);const[g,sk]=await Promise.all([new Promise((r,j)=>ld.parse(a.buffer,'',r,j)),tx('crew_'+n,1)]);
+  await Promise.all(['A','B','C','D'].map(async n=>{const a=b64((await grab(`../models/crew_${n}.js`)).default);const[g,sk]=await Promise.all([new Promise((r,j)=>ld.parse(a.buffer,'',r,j)),tx('crew_'+n,1)]);
    g.scene.traverse(o=>{if(!o.isMesh)return;const k=o.material.name,m=o.material;m.envMapIntensity=1.25;o.frustumCulled=false;if(k==='skin'){m.map=sk;m.roughness=.5;m.color.setScalar(1.12)}else if(k==='eye'){m.map=eye;m.roughness=.08}else if(k==='suit'){m.vertexColors=true;m.roughness=.88;m.envMapIntensity=.7;m.normalMap=fold;m.normalScale=new T.Vector2(.32,.32);m.color.setRGB(1.62,1.40,1.16)}else if(k==='boots'){m.vertexColors=true;m.roughness=.42;m.metalness=0;m.color.setScalar(1.3)}
      if(m.metalness>.5)m.metalness=.8;this.ins.tintMat(m)});B[n]=g.scene}));
   {const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),q=x.createRadialGradient(32,32,2,32,32,32);q.addColorStop(0,'rgba(0,0,0,.72)');q.addColorStop(.45,'rgba(0,0,0,.42)');q.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=q;x.fillRect(0,0,64,64);this.sm=new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false,fog:false});this.sg=new T.PlaneGeometry(.95,.95)}
