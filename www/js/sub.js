@@ -10,7 +10,7 @@ export class Sub{
   g.traverse(o=>{this.p[o.name]=o;if(o.isMesh){o.castShadow=o.receiveShadow=true;const m=o.material;if(!seen.has(m)){seen.add(m);if(m.map)m.map.anisotropy=8;if(!/Light/.test(m.name))wet(m);if(/Hull|Plating/.test(m.name))m.color.setScalar(1.7)}}});
   this.hatch=Object.keys(this.p).filter(k=>/^Hatch_[PS]\d\d$/.test(k)).sort().map(k=>this.p[k]);this.mast=Object.keys(this.p).filter(k=>/^Mast_[A-Z][a-z]+$/.test(k)).map(k=>({o:this.p[k],y:this.p[k].position.y,v:0,t:0,n:k.slice(5)}));
   this.bx=[this.p.BowPlane_P.position.x,this.p.BowPlane_S.position.x];
-  this.spot=new T.SpotLight(0xd8fff2,0,420,.42,.7,1.1);this.spot.position.set(0,-1,-88);this.spot.target.position.set(0,-24,-240);this.o.add(this.spot,this.spot.target);
+  this.spot=new T.SpotLight(0xd8fff2,0,520,.55,1,1.0);this.spot.position.set(0,-1,-88);this.spot.target.position.set(0,-24,-240);this.o.add(this.spot,this.spot.target);
   this.pos=new T.Vector3();this.reset(0,SURF,0,0)}
  reset(x,y,z,h){this.pos.set(x,y,z);this.head=h;this.pitch=this.roll=this.yaw=this.u=this.vy=0;this.thr=0;this.rud=this.rudA=0;this.pl=this.plA=0;this.ball=y>-10?1:0;this.ballT=this.ball;this.hold=y>-10?SCOPE:y;this.hull=100;this.rpm=0;this.hT=0;this.ho=Array(20).fill(0);this.hs=null;this.cap=1;this.heavy=0;this.blow=0;this.bump=0;this.scope=0;this.sync(0)}
  get depth(){return Math.max(0,SURF-this.pos.y)} get knots(){return this.u*1.944}
@@ -38,5 +38,5 @@ export class Sub{
    const r=this.pos.y>-12&&!this.show?1:0;this.ret=(this.ret??r)+cl(r-(this.ret??r),-dt*.4,dt*.4);p.BowPlane_P.position.x=this.bx[0]+6.6*this.ret;p.BowPlane_S.position.x=this.bx[1]-6.6*this.ret}
   this.hatch.forEach((h,i)=>{const row=i%10,j=row*2+(i>9?1:0),want=this.hs?this.hs[j]==='open'||this.hs[j]==='shut'?1:0:this.hT?1:0,del=this.hs?0:row*.12;this.ht=this.ht||[];const q=this.ho[i]+=cl(want-this.ho[i],-dt*.35,dt*(.28+.2*(1-row/10)));const e=q*q*(3-2*q);h.rotation.z=(h.position.x<0?1:-1)*e*1.75});
   for(const m of this.mast){m.v+=cl(m.t-m.v,-dt*.45,dt*.45);const e=m.v*m.v*(3-2*m.v);m.o.position.y=m.y-11.6*(1-e);m.o.visible=m.v>.01}
-  this.spot.intensity=this.pos.y<-40?cl((-this.pos.y-40)/60,0,1)*2600:0;this.spot.visible=this.pos.y<-40||false}
+  this.spot.intensity=this.pos.y<-40?cl((-this.pos.y-40)/60,0,1)*110:0;this.spot.visible=true}
  masts(names){for(const m of this.mast)m.t=names===true||(names&&names.includes(m.n))?1:0}}

@@ -1,0 +1,47 @@
+// Everything that can hunt you, and what your own sonar honestly knows about it
+import * as T from '../lib/three.module.min.js';import{U,waveY,seabed}from'./env.js';
+const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),rr=(a=1)=>(Math.random()-.5)*2*a,wrap=a=>{a%=6.28318;return a>Math.PI?a-6.28318:a<-Math.PI?a+6.28318:a};
+export const TYPE={frigate:{n:'Frigate',v:'frig',m:'frigate',src:1,sp:8,atk:14.5,hp:1,hear:1,chg:1,host:1},destroyer:{n:'Destroyer',v:'dest',m:'frigate',k:1.18,src:1.1,sp:9.5,atk:16.5,hp:2,hear:1.4,chg:1,torp:30,host:1},merchant:{n:'Merchant',v:'merch',m:'freighter',src:1.4,sp:6,hp:2,hear:0,host:0},hunter:{n:'Attack submarine',v:'subm',m:'attacksub',src:.55,sp:4.6,atk:8.5,hp:1,hear:1.15,torp:22,host:1,deep:-130},helo:{n:'Helicopter',v:'heli',m:'helo',src:.8,sp:26,hp:1,hear:.7,torp:26,host:1,air:1}};
+export class Enemies{
+ constructor(scene,mdl,api){Object.assign(this,{scene,mdl,api});this.l=[];this.et=[];this.pool={};this.det=0;this.maxDet=0;this.pT=[...Array(5)].map(()=>{const o=mdl.torpedo.clone();o.visible=false;scene.add(o);return o});this.n=0}
+ reset(){for(const e of this.l){e.o.visible=false;e.o.userData.busy=0}this.l=[];for(const t of this.et)t.m.visible=false;this.et=[];this.det=this.maxDet=0;this.n=0;this.sonB=1;U.uShips.value.forEach(v=>v.w=-1)}
+ spawn(k,x,z,o={}){const d=TYPE[k],P=this.pool[d.m]=this.pool[d.m]||[];let m=P.find(q=>!q.userData.busy);if(!m){m=this.mdl[d.m].clone();m.rotation.order='YXZ';this.scene.add(m);P.push(m)}m.userData.busy=1;m.visible=true;m.scale.setScalar(d.k||1);const e={k,d,o:m,x,z,cx:x,cz:z,w:o.w??520,wz:o.wz??.3,ph:o.ph??Math.random()*6,h:o.h??Math.random()*6,v:d.sp,y:d.air?30:d.deep?(o.y??d.deep):0,hp:d.hp,dead:0,sink:0,mode:'patrol',cd:3,tc:12,q:0,said:0,n:'Contact '+(++this.n),course:o.course};e.lx=x;e.lz=z;e.err=rr(1);this.l.push(e);return e}
+ get alive(){return this.l.filter(e=>!e.dead&&e.d.host)}
+ get threat(){return this.et.length?1:this.l.some(e=>e.mode==='attack'&&!e.dead)?.75:this.det>.45?.45:this.l.some(e=>!e.dead&&e.d.host&&e.q>.12)?.2:0}
+ contacts(){const s=this.api.sub.pos;return this.l.filter(e=>!e.dead&&e.q>.12).map(e=>{const d=Math.hypot(e.x-s.x,e.z-s.z),er=(1-cl(e.q,0,1))*e.err;return{s:e,id:e.n,q:e.q,n:e.q>.45?e.d.n:e.n,known:e.q>.45,sol:e.q>=.7,host:e.q>.45?e.d.host:1,d:d*(1+er*.5),b:Math.atan2(e.x-s.x,-(e.z-s.z))+er*.12,l:cl(1.15-d/3000,.15,1)*e.d.src}}).sort((a,b)=>(b.host-a.host)||a.d-b.d)}
+ ping(){const s=this.api.sub.pos;let n=0;for(const e of this.l)if(!e.dead&&!e.d.air&&Math.hypot(e.x-s.x,e.z-s.z)<2600){e.q=1;n++}this.det=Math.min(1,this.det+.3);return n}
+ fool(x,z){this.det*=.35;for(const e of this.l)if(e.mode==='attack'){e.kx=x;e.kz=z;e.fool=15}for(const t of this.et)if(Math.random()<.62&&Math.hypot(t.x-x,t.z-z)<900){t.dx=x;t.dz=z;t.dec=1}}
+ shot(e,s){const m=this.pT.find(p=>!p.visible);if(!m)return;m.visible=true;this.et.push({m,x:e.x+Math.sin(e.h)*40,y:e.d.deep?e.y:-6,z:e.z-Math.cos(e.h)*40,h:Math.atan2(s.x-e.x,-(s.z-e.z)),p:0,t:0});this.api.voice(this.et.length>1?'incoming':'hard');this.api.say('Torpedo in the water! Turn hard, drop a decoy.',1);this.api.snd.alarm()}
+ kill(e){e.hp--;if(e.hp>0){this.api.say(e.d.n+' hit, still afloat.');e.mode='attack';e.kx=this.api.sub.pos.x;e.kz=this.api.sub.pos.z;return}if(e.dead)return;e.dead=1;e.mode='dead';e.sd=Math.random()<.5?-1:1;this.api.killed(e);for(const q of this.l)if(!q.dead&&q.d.host){q.mode='attack';q.kx=this.api.sub.pos.x;q.kz=this.api.sub.pos.z;q.ky=this.api.sub.pos.y;q.cd=3;this.det=Math.max(this.det,.75)}}
+ update(dt,t){const A=this.api,s=A.sub.pos,S=A.S;let r=0,ui=0;U.uShips.value.forEach(v=>v.w=-1);
+  for(const e of this.l){const d=Math.hypot(e.x-s.x,e.z-s.z),D=e.d;
+   if(e.dead){this.sinking(e,dt,ui++);continue}
+   // ---- our own listening
+   const rel=Math.abs(wrap(Math.atan2(e.x-s.x,-(e.z-s.z))-A.sub.head)),R=3300*(this.sonB||1),blind=rel>2.62&&d>500?.12:1,lay=(s.y<-124)!==(e.y<-120)&&!D.air?.62:1;let sg=(D.src*(e.mode==='attack'?1.5:1)*cl(1.15-d/R,0,1)*lay*blind-S.noise*.42)*(S.cas.control?.35:1);if(d<700)sg=Math.max(sg,.35);const cap=d<1300||e.q>.9?1:.82;if(sg>.03)e.q=Math.min(Math.max(cap,e.q-dt*.03),e.q+dt*sg*.16);else e.q=Math.max(0,e.q-dt*.028);
+   if(e.q>.12&&!e.said){e.said=1;A.voice('contact');A.say('New contact. Hold steady and slow to classify it.')}if(e.q>.45&&e.said<2){e.said=2;A.voice(D.v);A.say('Classified: '+D.n+'.')}if(e.q>=.7&&e.said<3){e.said=3;if(D.host&&!D.air)A.voice('solution')}if(e.q<.08&&e.said){e.said=0;A.voice('lost')}
+   if(e.q>.4){e.lx=e.x;e.lz=e.z}
+   // ---- their listening
+   if(D.host&&D.hear){let q=S.noise*D.hear;if(s.y<-124&&!D.deep)q*=.55;r+=Math.max(0,q*Math.pow(cl(1-d/(D.air?900:1700),0,1),1.5)-.075)*1.5}
+   if(e.mode==='attack'){e.fool=Math.max(0,(e.fool||0)-dt);if(this.det>.4&&!e.fool){e.kx=s.x;e.kz=s.z;e.ky=s.y}if(this.det<.1){e.mode='patrol';if(!this.l.some(q=>q.mode==='attack'))A.evaded()}}
+   // ---- movement
+   let tx,tz,sp=D.sp;if(e.mode==='attack'&&D.host){tx=e.kx??s.x;tz=e.kz??s.z;sp=D.atk||D.sp;const k=Math.hypot(tx-e.x,tz-e.z);e.cd-=dt;e.tc-=dt;
+     if(D.chg&&k<520&&e.cd<=0){e.cd=9;for(let q=0;q<3;q++)A.wep.charge(e,A.sub,tx+rr(55),tz+rr(55),Math.max(-330,(e.ky??-60)+rr(22)));A.snd.burst(500,.8,.4);A.voice('brace');A.say('Depth charges! Turn and change depth.',1)}
+     if(D.torp&&e.tc<=0&&d<1900&&d>160&&this.det>.35&&(!D.air||k<260)){e.tc=D.torp;this.shot(e,s)}
+     if(D.deep){if(k<650)sp=3;e.y+=cl((e.ky??-130)-e.y,-dt*2.4,dt*2.4)}if(D.air&&k<70)sp=0}
+   else if(e.course!=null){tx=e.x+Math.sin(e.course)*300;tz=e.z-Math.cos(e.course)*300}else{e.ph+=dt*D.sp/900;const a=e.ph+.3;tx=e.cx+Math.sin(a)*e.w;tz=e.cz+Math.sin(a*2)*e.w*e.wz;if(D.deep)e.y+=cl(D.deep+30*Math.sin(t*.03)-e.y,-dt*1.2,dt*1.2)}
+   if(D.deep){const inc=A.wep.torp.find(q=>q.tg===e&&Math.hypot(q.x-e.x,q.z-e.z)<420);if(inc){sp=11;tx=e.x+(e.x-inc.x);tz=e.z+(e.z-inc.z);if(!inc.tr){inc.tr=1;if(Math.random()<.34){inc.tg=null;for(let i=0;i<30;i++)A.puffs.add(e.x+rr(8),e.y+rr(6),e.z+rr(8),rr(2),2,rr(2),3,2,1);A.say('She dropped a decoy. Torpedo lost her.');A.voice('miss')}}}e.y=Math.max(e.y,seabed(e.x,e.z)+18)}
+   const er=wrap(Math.atan2(tx-e.x,-(tz-e.z))-e.h);e.h+=cl(er*.8,-1,1)*(D.air?.8:D.deep?.075:.09)*dt;e.v+=(sp-e.v)*dt*(D.air?.7:.2);e.x+=Math.sin(e.h)*e.v*dt;e.z-=Math.cos(e.h)*e.v*dt;
+   if(D.air){const hov=e.v<6;e.y+=((hov?15:30)-e.y)*dt*.5;e.o.position.set(e.x,e.y+Math.sin(t*1.3)*.5,e.z);e.o.rotation.set(-e.v*.010,-e.h,cl(er,-1,1)*-.25);const w=e.o.getObjectByName('Rotor');if(w)w.rotation.y+=dt*26;if(hov&&Math.random()<dt*40){const a=Math.random()*6.28;A.smoke.add(e.x+Math.cos(a)*5,.6,e.z+Math.sin(a)*5,Math.cos(a)*9,1,Math.sin(a)*9,1.2,2,3)}}
+   else if(D.deep){e.o.position.set(e.x,e.y,e.z);e.o.rotation.set(0,-e.h,0);const w=e.o.getObjectByName('EProp');if(w)w.rotation.z+=dt*(2+e.v*.6);if(e.v>7&&Math.random()<dt*25)A.puffs.add(e.x-Math.sin(e.h)*55,e.y+rr(2),e.z+Math.cos(e.h)*55,0,.5,0,2,.6,1)}
+   else{e.o.position.set(e.x,waveY(e.x,e.z,t)*.5,e.z);e.o.rotation.set(Math.sin(t*.7+e.cx)*.018,-e.h,Math.sin(t*.55+e.cz)*.03-cl(er,-1,1)*.03);if(ui<2)U.uShips.value[ui++].set(e.x,e.z,e.h,cl(e.v/15,.3,1))}}
+  // ---- detection meter: how sure they are of you
+  if(this.alive.length){this.det=cl(this.det+(r*.36*(A.quietB||1)-.024)*dt,0,1);this.maxDet=Math.max(this.maxDet,this.det);if(this.det>=1){let n=0;for(const e of this.l)if(!e.dead&&e.d.host&&e.mode!=='attack'&&Math.hypot(e.x-s.x,e.z-s.z)<(e.d.air?6000:2800)){e.mode='attack';e.kx=s.x;e.kz=s.z;e.ky=s.y;e.cd=4;e.tc=Math.min(e.tc,5);n=1}if(n)A.spotted()}}else this.det=Math.max(0,this.det-dt*.2);
+  // ---- enemy torpedoes
+  for(const q of this.et){q.t+=dt;const gx=q.dec?q.dx:s.x,gz=q.dec?q.dz:s.z,gy=q.dec?q.y:s.y,dx=gx-q.x,dz=gz-q.z,d=Math.hypot(dx,dz);if(q.t>1.2)q.h+=cl(wrap(Math.atan2(dx,-dz)-q.h)*1.5,-.30,.30)*dt;q.p+=(cl((gy-q.y)/Math.max(40,d*.6),-.45,.45)-q.p)*dt*2;const v=19.5,c=Math.cos(q.p)*v*dt;q.x+=Math.sin(q.h)*c;q.z-=Math.cos(q.h)*c;q.y=Math.min(-3,q.y+Math.sin(q.p)*v*dt);q.d=Math.hypot(s.x-q.x,s.z-q.z);
+   q.m.position.set(q.x,q.y,q.z);q.m.rotation.set(q.p,-q.h,0,'YXZ');if(Math.random()<dt*40)A.puffs.add(q.x-Math.sin(q.h)*5,q.y,q.z+Math.cos(q.h)*5,rr(.4),.4,rr(.4),2.4,.7,1);
+   if(q.dec&&d<18){A.wep.bang(q.x,q.y,q.z,.8);q.x_=1;A.voice('fooled');A.say('It took the decoy!')}else if(!q.dec){const f=[Math.sin(A.sub.head),-Math.cos(A.sub.head)],al=cl((q.x-s.x)*f[0]+(q.z-s.z)*f[1],-80,80),hx=q.x-s.x-f[0]*al,hz=q.z-s.z-f[1]*al;if(Math.hypot(hx,hz)<15&&Math.abs(q.y-s.y)<14){A.wep.bang(q.x,q.y,q.z,1.1,1);A.hurt(30,'Torpedo hit.');q.x_=1}}
+   if(q.t>62||q.y<seabed(q.x,q.z)+1){if(!q.x_){A.wep.bang(q.x,q.y,q.z,.7,1);A.say('Torpedo ran out.')}q.x_=1}if(q.x_)q.m.visible=false}
+  this.et=this.et.filter(q=>!q.x_)}
+ sinking(e,dt,ui){const A=this.api;e.sink+=dt;const k=e.sink;e.v*=1-.4*dt;if(e.d.air){e.y-=dt*(4+k*7);e.o.rotation.y+=dt*5;e.o.position.set(e.x,e.y,e.z);if(e.y<-30)this.gone(e);return}
+  const y0=e.d.deep?e.y:0;e.o.position.y=y0-Math.pow(k/4.6,2.1);e.o.rotation.set((e.sd||1)*Math.min(.75,k*.03),-e.h,Math.min(.6,k*.022));e.x+=Math.sin(e.h)*e.v*dt;e.z-=Math.cos(e.h)*e.v*dt;e.o.position.x=e.x;e.o.position.z=e.z;if(!e.d.deep&&k<26&&Math.random()<dt*22)A.smoke.add(e.x+rr(13),Math.max(2,9-k*.3),e.z+rr(13),3,9,1,8,4+Math.random()*4,4);if(k<40&&Math.random()<dt*30)A.puffs.add(e.x+rr(10),Math.min(-2,e.o.position.y),e.z+rr(20),0,3,0,3,1+Math.random()*2,1);if(ui<2&&!e.d.deep&&k<20)U.uShips.value[ui].set(e.x,e.z,e.h,.12);if(e.o.position.y<Math.max(seabed(e.x,e.z)+2,-330))this.gone(e)}
+ gone(e){if(!e.g){e.g=1;if(!e.d.air)return;e.o.visible=false}}}
