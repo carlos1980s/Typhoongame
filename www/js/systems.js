@@ -17,7 +17,7 @@ export class Systems{
   if(sub.blow===1)this.air=Math.max(0,this.air-dt*4.4);else if(sub.depth<4)this.air=Math.min(100,this.air+dt*3);
   this.tea=Math.max(0,this.tea-dt);this.flick=Math.max(0,this.flick-dt);this.shake*=Math.exp(-dt*2.2);
   let heavy=0;for(const r in this.cas){const c=this.cas[r];if(c.t==='flood'){c.v=Math.min(1,c.v+dt*(.006+.00002*sub.depth));heavy+=c.v}else{c.v=Math.min(1,c.v+dt*.012);if(c.v>.5)this.burn=(this.burn||0)+dt*.5}
-   if(this.party===r){c.fix+=dt/(this.tea>0?16:30)*(this.cas.crew?1.6:1);if(c.fix>=1)this.fixed(r)}}
+   if(this.party===r){c.fix+=dt/(this.tea>0?16:30)*(this.cas.crew?.6:1);if(c.fix>=1)this.fixed(r)}}
   sub.heavy=heavy;
   for(const t of this.tubes){if(t.st==='loading'){t.k+=dt*(this.cas.torpedo?0:1)*(this.rl||1)/14;if(t.k>=1){t.st='loaded';t.k=0;this.snd.thunk();this.voice?.('loaded')}}else if(t.st==='flooding'){t.k+=dt/4;if(t.k>=1){t.st='ready';t.k=0;this.snd.click();this.voice?.('flooded')}}}
   this.noise=(.08+.85*Math.pow(Math.abs(sub.u)/13.4,2)+(this.pump?.14:0))*(this.nq||1)+(sub.blow>0?.35:0)+(sub.pos.y>-30?.8:0)+(this.msl.st==='firing'?1.5:0)}

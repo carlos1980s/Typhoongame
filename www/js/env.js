@@ -99,7 +99,7 @@ export function makeSea(){
   if(uSub2.x>0.)foam+=wake(w.xz-uSub.xy,uSub.zw,uSub2.z,uSub2.w,uSub2.y,fn)*uSub2.x;
   for(int i=0;i<2;i++)if(uShips[i].w>=0.){float h=uShips[i].z;foam+=wake(w.xz-uShips[i].xy,vec2(sin(h),-cos(h)),124.,7.4,uShips[i].w,fn)*1.7;}
   vec3 fc=mix(vec3(.93,.97,.98),uHor,.3)*mix(1.,.42,uNight);
-  foam=smoothstep(.25,.95,foam*(.5+fn));col=mix(col,fc,clamp(foam,0.,.95));
+  foam=smoothstep(.22,1.05,foam*(.5+fn));{float s1=texture2D(uTex,w.xz*.16-uT*.01).b,s2=texture2D(uTex,(w.xz+uSun.xz*1.6)*.16-uT*.01).b;fc*=mix(vec3(.60,.70,.78),vec3(1.04),clamp(.62+(s1-s2)*3.2+(foam-.5)*.55,0.,1.));}col=mix(col*mix(vec3(1.),vec3(.34,.40,.46),uPack*(1.-smoothstep(.0,.6,foam))),fc,clamp(foam,0.,.90));
   float far=smoothstep(520.,760.,length(w.xz-uSub.xy))*uPack; // pack ice carried on to the horizon beyond the modelled floes
   if(far>0.){float g=texture2D(uTex,w.xz*.0052).b*.6+texture2D(uTex,w.xz*.019).b*.4;float ic=smoothstep(.34,.40,g);vec3 iw=mix(uHor,vec3(.9,.95,1.),.55)*mix(1.,.45,uNight);col=mix(col,iw*(.8+.3*g),ic*far);}
   float fg=1.-exp(-pow(D*.00021,1.6));col=mix(col,uHor,fg);

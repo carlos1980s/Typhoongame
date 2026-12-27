@@ -147,13 +147,13 @@ bm=bmesh.new();bm.from_mesh(hull.data);bmesh.ops.remove_doubles(bm,verts=bm.vert
 static=[]
 CZ=7.80
 def casing(s):
-    a=min(1,max(0,(s-9)/17));b=min(1,max(0,(152-s)/40));k=min(sin(a*pi/2),sin(b*pi/2));return 9.0*(.30+.70*k),k
+    a=min(1,max(0,(s-9)/30));b=min(1,max(0,(152-s)/40));k=min(sin(a*pi/2),sin(b*pi/2));return 9.0*(.30+.70*k),k
 R=[];DU=[]
 for i in range(65):
-    s=9+143*i/64;w,k=casing(s);w0,t0,b0,z0=section(s);w=min(w,w0*.80);side=z0+t0*max(0,1-(w/w0)**2.35)**(1/2.35);zt=z0+t0+.35*min(1,k*1.6)
+    s=9+143*i/64;w,k=casing(s);w0,t0,b0,z0=section(s);w=min(w,w0*.80);side=z0+t0*max(0,1-(w/w0)**2.35)**(1/2.35);zt=z0+t0+.35*min(1,max(0,k-.05)*1.5)
     ring=[]
     for j in range(33):
-        a=pi*j/32;ring.append((w*sgn(cos(a),.62),Y(s),(side-.25)+(zt-side+.25)*sgn(sin(a),.50) if j not in(0,32) else side-1.4))
+        a=pi*j/32;ring.append((w*sgn(cos(a),.62),Y(s),(side-.25*k)+(zt-side+.25*k)*sgn(sin(a),.50) if j not in(0,32) else side-.2-1.2*k))
         DU.append(((s-9)/143,.5+ring[-1][0]/18.4))
     R.append(ring)
 v,f=loft(R,False,(1,1));static.append(obj('Casing',v,f,DECK,uv=DU,sharp=60))
@@ -265,7 +265,7 @@ for x in(-1,1):
 static.append(foil('Upper fin',.6,12.5,5.6,4.9,.17,PLATE,span='z',sweep=.55,loc=(0,Y(154.2),0)))
 static.append(foil('Fin foot',.6,4.4,8.6,8.0,.13,PLATE,span='z',sweep=.1,loc=(0,Y(154.4),0)))
 static.append(foil('Lower fin',-.5,-8.0,7.4,5.4,.14,PLATE,span='z',sweep=1.4,loc=(0,Y(153.6),0)))
-foil('Rudder_Upper',0,7.95,4.7,4.4,.155,PLATE,span='z',loc=(0,Y(159.35),4.55))
+foil('Rudder_Upper',0,7.95,4.7,4.4,.155,PLATE,span='z',loc=(0,Y(158.75),4.55))
 foil('Rudder_Lower',0,-5.4,3.9,3.4,.15,PLATE,span='z',loc=(0,Y(160.0),-2.4))
 # lights, bollards
 static+= [cyl('LightP',(-2.75,Y(98),16.9),.17,.3,LR,10),cyl('LightS',(2.75,Y(98),16.9),.17,.3,LG,10),cyl('LightT',(0,Y(158),12.6),.16,.35,LW,10),cyl('LightF',(0,Y(95.6),ST+.4),.16,.35,LW,10)]
