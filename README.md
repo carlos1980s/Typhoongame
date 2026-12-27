@@ -35,5 +35,15 @@ Every push builds an `.apk`. Open the Actions tab, choose the latest run and dow
 - `www/js/env.js`: sea, sky, ice and seabed
 - `www/js/interior.js`, `panels.js`, `screens.js`: compartments and stations
 
+## How the boat was matched
+Shape, colours, hatches, consoles and uniforms follow published photographs of TK-208 Dmitry Donskoy and her sisters. The photographs were used only as reference. None of them, and no part of them, is included in the game. The layout is condensed to play well on a phone and is not an engineering drawing.
+
 ## Third-party parts
-three.js and meshoptimizer (MIT licence), Capacitor (MIT licence), Sofia Sans fonts (SIL Open Font License).
+- three.js and meshoptimizer: MIT licence. Capacitor: MIT licence. Sofia Sans fonts: SIL Open Font License.
+- Crew bodies start from the MakeHuman base mesh and rig: CC0.
+- Smoke, fire and rock textures come from the BabylonJS Assets library: CC BY 4.0, https://github.com/BabylonJS/Assets. The rock colour was changed.
+- Crew voices were made offline with Kokoro through sherpa-onnx: Apache 2.0.
+- Sound effects, models, other textures and code were made for this project.
+
+## Releasing to the stores
+Every push builds a test APK signed with the shared test key in `android/app/test.keystore`. That key is public, so never use it for a store release. For Google Play, create your own key and add it as the repository secrets `STORE_KEYSTORE_BASE64`, `STORE_PASSWORD` and `STORE_ALIAS`. The build then also makes a signed store bundle. An iPhone release needs an Apple Developer account and a Mac with Xcode.

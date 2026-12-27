@@ -6,7 +6,7 @@ from mathutils import Vector as V,Matrix as MX
 from mathutils.geometry import tessellate_polygon
 HERE=os.path.dirname(os.path.abspath(__file__));OUT=os.path.join(HERE,'..','out');random.seed(4)
 bpy.ops.wm.read_factory_settings(use_empty=True);sc=bpy.context.scene
-RES=int(os.environ.get('LM',2048));SPP=int(os.environ.get('SPP',48))
+RES=int(os.environ.get('LM',1024));SPP=int(os.environ.get('SPP',48))
 def img(n,data=False):
     i=bpy.data.images.load(f'{HERE}/tex/{n}.jpg')
     if data:i.colorspace_settings.name='Non-Color'
@@ -28,11 +28,13 @@ def mat(name,col=(1,1,1),rough=.5,metal=0,tex=None,nrm=None,emit=0,etex=None):
     l=nt.nodes.new('ShaderNodeTexImage');l.name='LM';u=nt.nodes.new('ShaderNodeUVMap');u.uv_map='LM';nt.links.new(u.outputs[0],l.inputs[0])
     return m
 P='paint_color';PN='paint_normal'
-M=dict(cream=mat('cream',tex=P,nrm=PN,rough=.48),green=mat('green',(.50,.66,.58),tex=P,nrm=PN,rough=.45),dkgreen=mat('dkgreen',(.20,.31,.28),tex=P,nrm=PN,rough=.45),grey=mat('grey',(.42,.46,.47),tex=P,nrm=PN,rough=.45),
- dark=mat('dark',(.085,.10,.105),tex=P,nrm=PN,rough=.42),orange=mat('orange',(.86,.33,.13),tex=P,nrm=PN,rough=.4),blue=mat('blue',(.12,.30,.55),tex=P,nrm=PN,rough=.4),red=mat('red',(.62,.055,.035),rough=.38),yellow=mat('yellow',(.80,.50,.06),rough=.4),
+M=dict(cream=mat('cream',tex=P,nrm=PN,rough=.48),green=mat('green',(.74,.74,.66),tex=P,nrm=PN,rough=.45),dkgreen=mat('dkgreen',(.70,.74,.72),tex=P,nrm=PN,rough=.45),grey=mat('grey',(.60,.63,.60),tex=P,nrm=PN,rough=.45),
+ dark=mat('dark',(.085,.10,.105),tex=P,nrm=PN,rough=.42),orange=mat('orange',(.88,.77,.45),tex=P,nrm=PN,rough=.4),blue=mat('blue',(.03,.22,.50),tex=P,nrm=PN,rough=.4),red=mat('red',(.62,.055,.035),rough=.38),yellow=mat('yellow',(.80,.50,.06),rough=.4),
  white=mat('white',(.75,.75,.70),rough=.45),steel=mat('steel',(.55,.57,.58),rough=.28,metal=1),brass=mat('brass',(.72,.50,.20),rough=.26,metal=1),copper=mat('copper',(.62,.32,.20),rough=.32,metal=1),black=mat('black',(.018,.02,.022),rough=.5),
- floor=mat('floor',tex='floor_color',nrm='floor_normal',rough=.42),tread=mat('tread',tex='tread_color',nrm='tread_normal',rough=.38,metal=.6),wood=mat('wood',tex='wood_color',rough=.36),cloth=mat('cloth',(.20,.28,.40),tex='cloth_color',nrm='cloth_normal',rough=.9),leather=mat('leather',(.10,.055,.035),rough=.42),linen=mat('linen',(.80,.80,.74),tex='cloth_color',nrm='cloth_normal',rough=.9),
+ floor=mat('floor',tex='floor_color',nrm='floor_normal',rough=.42),tread=mat('tread',tex='tread_color',nrm='tread_normal',rough=.38,metal=.6),wood=mat('wood',tex='wood_color',rough=.42),cloth=mat('cloth',(.20,.28,.40),tex='cloth_color',nrm='cloth_normal',rough=.9),leather=mat('leather',(.10,.055,.035),rough=.42),linen=mat('linen',(.80,.80,.74),tex='cloth_color',nrm='cloth_normal',rough=.9),
  panel=mat('panel',tex='panel_color',rough=.36,etex='panel_emit'),tile=mat('tile',(.35,.62,.68),rough=.16),water=mat('water',(.03,.30,.34),rough=.04),glass=mat('glass',(.03,.05,.055),rough=.05),skin=mat('skin',(.62,.38,.27),rough=.55),navy=mat('navy',(.055,.075,.12),rough=.85),hair=mat('hair',(.06,.04,.03),rough=.8),
+ rim=mat('rim',(.022,.045,.21),tex=P,nrm=PN,rough=.3),torpc=mat('torpc',(.16,.24,.22),tex=P,nrm=PN,rough=.4),teal=mat('teal',(.030,.21,.30),tex='cloth_color',nrm='cloth_normal',rough=.95),lino=mat('lino',(.20,.27,.37),tex=P,rough=.35),linog=mat('linog',(.085,.20,.135),tex=P,rough=.32),brick=mat('brick',(.30,.11,.075),tex='floor_color',nrm='floor_normal',rough=.4),
+ hatch=mat('hatch',(.60,.58,.50),tex=P,nrm=PN,rough=.5),floorg=mat('floorg',(.58,.70,.66),tex='floor_color',nrm='floor_normal',rough=.45),rubber=mat('rubber',(.62,.26,.18),tex='floor_color',nrm='floor_normal',rough=.55),plank=mat('plank',(.62,.50,.42),tex='wood_color',rough=.4),carpet=mat('carpet',(.36,.05,.045),tex='cloth_color',nrm='cloth_normal',rough=.95),curtain=mat('curtain',(.12,.24,.21),tex='cloth_color',nrm='cloth_normal',rough=.95),
  lamp=mat('lamp',(1,.95,.84),emit=5),ember=mat('ember',(1,.42,.12),emit=3),core=mat('core',(.10,.55,1),emit=6),screen=mat('screen',(.01,.03,.028),rough=.12),alarm=mat('alarm',(.55,.03,.02),rough=.3))
 MI=list(M)
 ROOMS=dict(engine=(-46,-22,4.6,5.2),reactor=(-21,-9,4.4,3.1),control=(-8,8,4.6,3.1),missile=(9,41,4.5,5.2),crew=(42,58,4.3,2.95),torpedo=(59,75,4.3,4.2))
@@ -68,6 +70,18 @@ class B:
                     r=[ix[G(-1),u],ix[G(1),u],ix[G(1),w],ix[G(-1),w]];F.append(r if p*q>0 else r[::-1])
         for g in {k_[0] for k_ in ix}:
             r=[ix[g,0],ix[g,1],ix[g,2]];F.append(r if g[0]*g[1]*g[2]>0 else r[::-1])
+        O=V(c)
+        for i,f in enumerate(F):
+            q=[V(vs[j]) for j in f]
+            if (q[1]-q[0]).cross(q[2]-q[0]).dot(sum(q,V())/len(q)-O)<0:F[i]=f[::-1]
+        s.add(m,vs,F,None,k)
+    def pad(s,m,c,z,e=.42,n=28,l=14,k=1.5):
+        """stuffed cushion (superellipsoid)"""
+        f=lambda v,q:math.copysign(abs(v)**q,v);vs=[];F=[]
+        for i in range(l+1):
+            t=-pi/2+pi*i/l
+            for j in range(n):u=2*pi*j/n;vs.append((c[0]+z[0]/2*f(cos(t),e)*f(cos(u),e),c[1]+z[1]/2*f(cos(t),e)*f(sin(u),e),c[2]+z[2]/2*f(sin(t),e*1.6)))
+        for i in range(l):F+=[(i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j) for j in range(n)]
         s.add(m,vs,F,None,k)
     def quad(s,m,c,r,u,w,h,uv=(0,0,1,1)):
         c,r,u=V(c),V(r).normalized()*w/2,V(u).normalized()*h/2
@@ -89,7 +103,8 @@ class B:
         for i in range(len(pts)-1):F+=[(i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j) for j in range(n)]
         s.add(m,vs,F)
     def pipe(s,m,pts,r,fl='steel',step=2.4,n=10):
-        """pipe with rounded elbows, flanges and hangers"""
+        """pipe with rounded elbows, colour bands and hangers"""
+        if m in('blue','red','cream','copper') and r<.2:fl='blue' if m!='red' else 'red';m='cream' if m!='copper' else 'white'
         q=[V(pts[0])]
         for i in range(1,len(pts)-1):
             a,b,c=V(pts[i-1]),V(pts[i]),V(pts[i+1]);e=min(r*3,(b-a).length*.45,(c-b).length*.45);p,o=b+(a-b).normalized()*e,b+(c-b).normalized()*e
@@ -104,21 +119,21 @@ class B:
             d=a*cos(2*pi*i/n)+b*sin(2*pi*i/n);vs+=[c+d*(R+r*cos(2*pi*j/k))+ax*r*sin(2*pi*j/k) for j in range(k)]
         for i in range(n):F+=[(i*k+j,((i+1)%n)*k+j,((i+1)%n)*k+(j+1)%k,i*k+(j+1)%k) for j in range(k)]
         s.add(m,vs,F)
-    def wheel(s,c,ax,R=.13,m='red',spokes=4):
+    def wheel(s,c,ax,R=.13,m='blue',spokes=4):
+        if m=='red' and random.random()<.75:m='blue'
         ax=V(ax).normalized();c=V(c);a=ax.orthogonal().normalized();b=ax.cross(a);s.cyl('steel',c-ax*R*.9,c+ax*.02,R*.10,6);s.lathe('steel',c-ax*R*.9,ax,[(R*.34,-.02),(R*.34,R*.25)],8);s.ring(m,c,ax,R,R*.11,16,5)
         for i in range(spokes):d=a*cos(2*pi*i/spokes+.4)+b*sin(2*pi*i/spokes+.4);s.cyl(m,c,c+d*R,R*.075,5)
     def gauge(s,c,ax,r,i=None):
-        ax=V(ax).normalized();c=V(c);s.lathe('black',c,ax,[(r*1.1,-.05),(r*1.16,.0),(r*1.1,.028),(r*1.0,.022)],20);i=random.randrange(16) if i is None else i
+        ax=V(ax).normalized();c=V(c);s.lathe('white' if r<.13 else 'grey',c,ax,[(r*1.14,-.05),(r*1.24,.0),(r*1.2,.03),(r*1.02,.026)],24);s.lathe('black',c,ax,[(r*1.02,.0),(r*1.02,.027),(r*.96,.024)],20);i=random.randrange(16) if i is None else i
         up=V((0,0,1));rt=up.cross(ax);n=20;u0,v0,u1,v1=cell(3,2);cu=u0+(i%4+.5)/16;cv=v1-(i//4+.5)/16
-        s.add('panel',[c+ax*.024+(rt*cos(2*pi*j/n)+up*sin(2*pi*j/n))*r for j in range(n)],[tuple(range(n))],[[(cu+cos(2*pi*j/n)*.0258,cv+sin(2*pi*j/n)*.0258) for j in range(n)]])
+        s.add('panel',[c+ax*.0325+(rt*cos(2*pi*j/n)+up*sin(2*pi*j/n))*r for j in range(n)],[tuple(range(n))],[[(cu+cos(2*pi*j/n)*.0258,cv+sin(2*pi*j/n)*.0258) for j in range(n)]])
     def cab(s,c,yaw,w,h,d,cl,m='green',t=0):
         """cabinet standing at c (floor centre of the back edge), front faces local -Y"""
         O=s.T;s.T=O@MX.Translation(c)@MX.Rotation(yaw,4,'Z');s.box(m,(0,-d/2,h/2),(w,d,h),.02);s.box('black',(0,-d/2+.02,.05),(w*.96,d*.98,.1),.005)
         if cl:s.quad('panel',(0,-d-.004,h/2+t),(1,0,0),(0,0,1),w*.93,min(h*.9,w*.93*(cl[3]-cl[1])/(cl[2]-cl[0])),cl)
         s.T=O
     def seat(s,c,yaw):
-        O=s.T;s.T=O@MX.Translation(c)@MX.Rotation(yaw,4,'Z');s.lathe('steel',(0,0,0),(0,0,1),[(.26,0),(.26,.03),(.05,.06),(.05,.40)],14);s.box('leather',(0,0,.46),(.48,.48,.11),.045);s.box('leather',(0,-.25,.86),(.46,.09,.52),.04);s.box('steel',(0,-.27,.62),(.07,.04,.3),.005)
-        for x in(-.28,.28):s.box('black',(x,.0,.68),(.06,.34,.05),.015);s.box('steel',(x,-.05,.56),(.03,.04,.22),.004)
+        O=s.T;s.T=O@MX.Translation(c)@MX.Rotation(yaw,4,'Z');s.lathe('steel',(0,0,0),(0,0,1),[(.26,0),(.26,.03),(.05,.06),(.05,.40)],14);s.lathe('black',(0,0,.36),(0,0,1),[(.07,0),(.16,.04),(.16,.05)],14);s.pad('teal',(0,.01,.46),(.54,.52,.17));s.pad('teal',(0,-.25,.80),(.54,.15,.62));[s.pad('teal',(x_,-.04,.62),(.11,.44,.24),.4) for x_ in(-.29,.29)];s.tube('steel',[(0,-.05,.42),(0,-.30,.43),(0,-.34,.55),(0,-.32,.80)],.018,8)
         s.T=O
     def done(s,sm=42):
         me=bpy.data.meshes.new(s.n);me.from_pydata([tuple(p-s.o) for p in s.v],[],s.f)
@@ -138,11 +153,11 @@ def screen(name,room,T,c,r,u,w,h):
     b=B('Screen_'+name,room);b.T=T.copy();b.quad('screen',c,r,u,w,h);b.done()
 def area(loc,size,power,col=(1,.93,.80),rot=(0,0,0)):
     l=bpy.data.lights.new('A','AREA');l.shape='RECTANGLE';l.size,l.size_y=size;l.energy=power*1.5;l.color=col;o=bpy.data.objects.new('A',l);o.location=loc;o.rotation_euler=rot;sc.collection.objects.link(o)
-def rrect(w,z0,z1,r,n=5):
+def rrect(w,z0,z1,r,n=9):
     p=[];w/=2
     for cx,cz,a0 in((w-r,z0+r,-pi/2),(w-r,z1-r,0),(-w+r,z1-r,pi/2),(-w+r,z0+r,pi)):p+=[(cx+r*cos(a0+pi/2*i/n),cz+r*sin(a0+pi/2*i/n)) for i in range(n+1)]
     return p
-DOOR=rrect(1.0,.16,2.08,.42)
+DOOR=rrect(1.86,.20,2.06,.93)
 def section(hw,h,i=0):
     p=[(hw*.90-i,0)]
     for a in range(9):t=a/8;ang=-.45+t*(pi/2-.1+.45);p.append(((hw-i)*max(0,cos(ang))**.62 if a<8 else hw*.42,(h*.42)+(h*.58-i)*sin(ang) if ang>0 else h*.42+(h*.42)*sin(ang)/sin(.45)*.8))
@@ -167,18 +182,21 @@ def shell(b,name,fl='floor',wall='cream',low='green',rib=1.6):
         if has:poly.append([V((x,z,0)) for x,z in DOOR])
         pts=[p for q in poly for p in q];tri=tessellate_polygon(poly);b.add(wall,[(p.x,yy,p.y) for p in pts],[t if sg<0 else t[::-1] for t in tri] if 1 else tri)
         if has:
-            m=len(DOOR);co=rrect(1.22,.05,2.19,.5)
-            for a_,b_,d0,d1 in((DOOR,co,.10,.10),(co,co,.10,0)):
-                b.add('orange',[(x,yy+sg*d0,z) for x,z in a_]+[(x,yy+sg*d1,z) for x,z in b_],[(j,(j+1)%m,m+(j+1)%m,m+j) for j in range(m)])
-            half=yy-sg*.5;b.add('grey',[(x,yy+sg*.10,z) for x,z in DOOR]+[(x,half,z) for x,z in DOOR],[(j,(j+1)%m,m+(j+1)%m,m+j) for j in range(m)])
-            if sg>0:                               # open door leaf, wheel and dogs
-                O=b.T;b.T=O@MX.Translation((-.66,yy+.12,0))@MX.Rotation(math.radians(-14),4,'Z');L=rrect(1.12,.10,2.14,.46);off=-.60
-                b.add('orange',[(x+off,.02,z) for x,z in L]+[(x+off,.10,z) for x,z in L],[tuple(range(m)),tuple(range(m,2*m))[::-1]]+[(j,(j+1)%m,m+(j+1)%m,m+j) for j in range(m)])
-                b.wheel((off,.22,1.12),(0,1,0),.19,'steel',5)
-                for z in(.55,1.65):b.box('steel',(off+.38,.12,z),(.22,.04,.06))
-                b.T=O;OBST[name].append((-1.85,-.62,yy,yy+.45))
+            m=len(DOOR);co=rrect(2.22,.02,2.24,1.11)
+            for a_,b_,d0,d1 in((DOOR,co,.14,.14),(co,co,.14,0)):
+                b.add('rim',[(x,yy+sg*d0,z) for x,z in a_]+[(x,yy+sg*d1,z) for x,z in b_],[(j,(j+1)%m,m+(j+1)%m,m+j) for j in range(m)])
+            half=yy-sg*.5;b.add('rim',[(x,yy+sg*.14,z) for x,z in DOOR]+[(x,half,z) for x,z in DOOR],[(j,(j+1)%m,m+(j+1)%m,m+j) for j in range(m)])
+            b.box('lino',(0,yy-sg*.25,.21),(.95,.5,.03),.005);b.box('rim',(0,yy+sg*.20,.10),(1.0,.20,.16),.02)
+            for q in range(12):a_=2*pi*q/12+.26;b.box('rim',(cos(a_)*1.03,yy+sg*.18,1.13+sin(a_)*1.03),(.13,.09,.13),.02)
+            if sg>0:                               # dished door swung right back: white inside, navy edge, black sector, handles
+                O=b.T;b.T=O@MX.Translation((-1.12,yy+.16,0))@MX.Rotation(math.radians(-80),4,'Z');c_=(-.98,.10,1.13)
+                b.lathe('rim',c_,(0,-1,0),[(.98,-.04),(1.0,.0),(1.0,.07),(.93,.10)],40);b.lathe('white',c_,(0,-1,0),[(.93,.10),(.90,.06),(.55,-.02),(0,-.04)],40);b.lathe('white',c_,(0,1,0),[(.98,.04),(.80,.12),(.40,.19),(0,.21)],40)
+                w_=[(c_[0]+sin(t_)*r_,c_[1]-(.062 if r_>.8 else .012),c_[2]+cos(t_)*r_) for r_ in(.20,.88) for t_ in(.55,.85,1.15,1.45)];b.add('black',w_,[(k_,k_+1,k_+5,k_+4) for k_ in range(3)]+[(k_+4,k_+5,k_+1,k_) for k_ in range(3)])
+                b.tube('black',[(c_[0]-.42,c_[1]-.03,1.0),(c_[0]-.42,c_[1]-.13,1.0),(c_[0]-.42,c_[1]-.13,1.3),(c_[0]-.42,c_[1]-.03,1.3)],.022,8);b.tube('steel',[(c_[0]+.62,c_[1]-.03,.72),(c_[0]+.62,c_[1]-.16,.72),(c_[0]+.30,c_[1]-.16,.55)],.026,8);b.box('white',(c_[0]-.35,c_[1]-.04,1.62),(.36,.03,.28),.01)
+                for z in(.62,1.64):b.box('rim',(.02,.08,z),(.26,.08,.14),.02)
+                b.T=O;OBST[name].append((-1.50,-1.02,yy,yy+2.05))
             u=cell(0,3);i={'engine':5,'reactor':4,'control':0,'missile':1,'crew':2,'torpedo':3}[ORDER[nm]];H=(u[3]-u[1])/12
-            b.quad('panel',(0,yy+sg*.02,2.36),(-sg,0,0),(0,0,1),1.5,.125,(u[0],u[3]-H*(i+1),u[2],u[3]-H*i))
+            b.quad('panel',(0,yy+sg*.02,2.46),(-sg,0,0),(0,0,1),1.5,.125,(u[0],u[3]-H*(i+1),u[2],u[3]-H*i))
 def tubes(b,name,pos,rot=0,pw=60,L=1.3):
     for x,y,z in pos:
         b.box('white',(x,y,z+.05),(.30,L+.1,.08),.02)
@@ -195,7 +213,7 @@ def desk(b,room,c,yaw,w,cl,screens=(),strip=True,h=1.55):
     b.box('dkgreen',(0,.38,.36),(w,.62,.72),.03);b.box('black',(0,.10,.04),(w*.96,.1,.08),.005)
     y0,z0,y1,z1=-.10,.74,.42,.86;b.add('dkgreen',[(-w/2,y0,z0),(w/2,y0,z0),(w/2,y1,z1),(-w/2,y1,z1),(-w/2,y0,z0-.09),(w/2,y0,z0-.09),(w/2,y1,z1-.2),(-w/2,y1,z1-.2)],[(0,1,2,3),(4,5,1,0),(7,6,5,4),(4,0,3,7),(1,5,6,2)])
     k=max(1,round(w/1.0));sl=V((0,y1-y0,z1-z0))
-    for i in range(k):b.quad('panel',(-w/2+w*(i+.5)/k,(y0+y1)/2-.01,(z0+z1)/2+.005),(1,0,0),sl,w/k*.95,.47,(cl[0],cl[1]+.10,cl[2],cl[3]))
+    for i in range(k):b.quad('panel',(-w/2+w*(i+.5)/k,(y0+y1)/2-.01,(z0+z1)/2+.005),(1,0,0),sl,w/k*.95,.47,(cl[0],cl[3]-.131,cl[2],cl[3]) if i%2==0 else (cl[0],cl[1]+.002,cl[2],cl[1]+.119))
     b.box('dkgreen',(0,.66,(z1+h)/2-.05),(w,.42,h-z1+.1),.03);b.box('dkgreen',(0,.56,h+.05),(w+.04,.72,.08),.025)
     n=len(screens);sw=min(.62,w/max(1,n)-.1)
     for i,s in enumerate(screens):
@@ -243,8 +261,8 @@ def man(room,c,yaw,pose='sit',cap=1,turn=0):
     b.v=[p for p in b.v];r=b.done(181 if 0 else 75);return r
 
 # ================================================================ control room
-b=B('Room_control','control');shell(b,'control');R_='control'
-tubes(b,R_,[(x,y,2.86) for x in(-1.9,1.9) for y in(-6,-2.2,1.6,5.4)],pw=34)
+b=B('Room_control','control');shell(b,'control',fl='lino',low='cream');R_='control'
+[area((x,y,2.62),(1.0,.36),44) for x in(-1.35,1.35) for y in(-5.0,-1.0,3.0,7.0)];[area((x,y,2.50),(.5,.3),13) for x in(-2.9,2.9) for y in(-6.0,-3.2,1.7,5.6)]
 for x in(-3.05,3.05):cables(b,-7.9,7.9,x,2.62,6)
 b.pipe('blue',[(-1.0,-7.9,2.80),(-1.0,7.9,2.80)],.055);b.pipe('cream',[(1.0,-7.9,2.78),(1.0,7.9,2.78)],.075);b.pipe('red',[(.75,-7.9,2.86),(.75,7.9,2.86)],.035);b.pipe('copper',[(-1.22,-7.9,2.83),(-1.22,2.2,2.83),(-3.9,2.2,2.55)],.03)
 desk(b,R_,(-2.35,5.7,0),0,2.9,cell(0,2),('helm1','helm2','helm3'));b.seat((-1.6,5.1,0),0);b.seat((-3.05,5.1,0),0)
@@ -263,6 +281,14 @@ for s in(-1,1):b.cab((s*2.0,-7.96,0),pi,1.3,2.1,.32,cell(0 if s<0 else 3,0),t=.1
 b.lathe('steel',(0,0,0),(0,0,1),[(.55,0),(.55,.05),(.42,.07),(.42,.07)],28);b.ring('yellow',(0,0,.055),(0,0,1),.55,.02,32)
 b.lathe('steel',(0,0,2.55),(0,0,1),[(.34,.6),(.34,.1),(.27,0),(.22,.02)],24);b.ring('red',(0,0,2.42),(0,0,1),.36,.018,24)
 for a in range(3):b.cyl('steel',(cos(a*2.1)*.30,sin(a*2.1)*.30,2.42),(cos(a*2.1)*.30,sin(a*2.1)*.30,2.62),.012,6)
+for y in range(-7,8,2):
+    for x in(-1.35,1.35):b.box('white',(x,y,2.735),(1.55,1.92,.03),.008)
+for y in(-5.0,-1.0,3.0,7.0):
+    for x in(-1.35,1.35):b.box('white',(x,y,2.70),(1.10,.42,.05),.015);b.box('lamp',(x,y,2.668),(1.0,.32,.02),.006)
+for y in(-3.0,1.0,5.0):
+    for x in(-.75,1.95):b.box('red',(x,y,2.66),(.30,.20,.11),.02);b.tube('black',[(x-.08,y,2.60),(x-.08,y,2.57),(x+.08,y,2.57),(x+.08,y,2.60)],.010,5)
+b.lathe('steel',(.95,-.55,0),(0,0,1),[(.17,0),(.17,2.72)],28);b.lathe('black',(.95,-.55,0),(0,0,1),[(.24,0),(.24,.06),(.18,.08)],28);OBST['control'].append((.72,1.18,-.80,-.30))
+for x,y,yw in((-3.5,-6.9,0),(3.75,-6.0,0)):pass
 p=dyn('Periscope',R_,(0,0,0));p.lathe('steel',(0,0,.08),(0,0,1),[(.13,0),(.13,3.6)],20);p.box('grey',(0,-.04,1.52),(.32,.34,.46),.05);p.box('black',(0,-.25,1.58),(.22,.10,.12),.03)
 for x in(-.055,.055):p.lathe('black',(x,-.27,1.58),(0,-1,0),[(.034,0),(.040,.07),(.030,.072)],12)
 for s in(-1,1):p.cyl('steel',(s*.14,-.02,1.40),(s*.44,-.02,1.40),.018,8);p.cyl('black',(s*.28,-.02,1.40),(s*.46,-.02,1.40),.027,8)
@@ -275,22 +301,27 @@ u=cell(0,3);H=(u[3]-u[1])/12
 for i,c,rt in((6,(-3.70,1.7,1.72),(0,1,0)),(8,(3.70,1.7,1.72),(0,-1,0)),(9,(3.70,-3.9,1.72),(0,-1,0)),(7,(-2.35,6.0,1.72),(1,0,0)),(10,(-3.95,-3.5,2.25),(0,1,0))):b.quad('panel',c,rt,(0,0,1),1.3,.108,(u[0],u[3]-H*(i+1),u[2],u[3]-H*i))
 b.lathe('brass',(0,7.9,2.62),(0,-1,0),[(.17,0),(.17,.05),(.15,.05)],24);b.gauge((0,7.86,2.62),(0,-1,0),.14,2)
 for y,x in((-6.3,4.0),(7.0,-4.1)):b.lathe('red',(x*.0+ (4.0 if x>0 else -4.15),-6.0 if x>0 else 4.3,.15),(0,0,1),[(.075,0),(.075,.42),(.03,.5),(.03,.56)],12)
-b.done();man(R_,(-1.6,5.12,.0),0);man(R_,(2.35,5.12,0),0);man(R_,(-2.63,.9,0),pi/2);man(R_,(2.63,2.4,0),-pi/2);man(R_,(-2.45,-5.22,0),0,'work');man(R_,(2.63,-3.2,0),-pi/2,cap=1)
+b.done()
 # ================================================================ missile compartment
-R_='missile';b=B('Room_missile',R_);shell(b,R_,fl='tread',low='cream');tubes(b,R_,[(0,y,4.78) for y in range(11,41,4)],pw=95,L=1.8);tubes(b,R_,[(x,y,2.75) for x in(-1.35,1.35) for y in(13.7,19.9,26.1,32.3,38.5)],pw=20,L=.9)
+R_='missile';b=B('Room_missile',R_);shell(b,R_,fl='lino',low='cream');tubes(b,R_,[(0,y,4.78) for y in range(11,41,4)],pw=95,L=1.8);tubes(b,R_,[(x,y,2.75) for x in(-1.35,1.35) for y in(13.7,19.9,26.1,32.3,38.5)],pw=20,L=.9)
 nc=cell(1,3)
 for i in range(10):
     y=39.0-i*3.1
     for s,x in(('P',-2.75),('S',2.75)):
         g=1 if x<0 else -1;n=i*2+(1 if x<0 else 2)
-        b.lathe('orange',(x,y,0),(0,0,1),[(1.16,0),(1.16,.14),(1.08,.16),(1.08,1.02),(1.13,1.04),(1.13,1.14),(1.08,1.16),(1.08,2.9),(1.14,2.92),(1.14,3.06),(1.08,3.08),(1.08,5.0)],36)
+        b.lathe('orange',(x,y,0),(0,0,1),[(1.16,0),(1.16,.14),(1.08,.16),(1.08,1.02),(1.13,1.04),(1.13,1.14),(1.08,1.16),(1.08,2.9),(1.14,2.92),(1.14,3.06),(1.08,3.08),(1.08,5.0)],56);[b.lathe('dark',(x,y,z_),(0,0,1),[(1.084,-.012),(1.092,0),(1.084,.012)],56) for z_ in(.62,1.62,2.24,3.9)]
         for q in range(20):
             a=2*pi*q/20
             if cos(a)*g>-.35:
                 for z in(.17,1.17,3.09):b.lathe('steel',(x+cos(a)*1.12,y+sin(a)*1.12,z-.01),(0,0,1),[(.022,0),(.022,.028)],6)
-        fx=x+g*1.09;b.lathe('cream',(fx-g*.10,y,1.98),(g,0,0),[(.42,0),(.42,.13),(.36,.16),(.12,.18)],24)
+        fx=x+g*1.09;b.lathe('hatch',(fx-g*.10,y,1.98),(g,0,0),[(.42,0),(.42,.13),(.36,.16),(.12,.18)],24)
         for q in range(10):a=2*pi*q/10;b.lathe('steel',(fx+g*.03,y+cos(a)*.38,1.98+sin(a)*.38),(g,0,0),[(.02,0),(.02,.02)],6)
         b.wheel((fx+g*.22,y,1.98),(g,0,0),.15,'steel')
+        for q,a_ in enumerate((-.62,.62)):                          # conduit, junction boxes and hazard plates on the tube wall
+            dx,dy=g*cos(a_),sin(a_);o_=lambda r_,z_:(x+dx*r_,y+dy*r_,z_);b.tube('black',[o_(1.11,.2),o_(1.11,1.4),o_(1.13,2.0),o_(1.11,4.8)],.02,6);b.tube('black',[(x+g*cos(a_+.05)*1.11,y+sin(a_+.05)*1.11,.2),(x+g*cos(a_+.05)*1.11,y+sin(a_+.05)*1.11,4.8)],.014,6)
+            for z_ in(.8,1.9,2.6,3.6):b.lathe('steel',o_(1.10,z_),(dx,dy,0),[(.045,0),(.045,.05),(.02,.06)],8)
+            b.lathe('grey',o_(1.06,1.5 if q else 2.35),(dx,dy,0),[(.12,0),(.12,.12),(.10,.14)],4 if q else 16);b.wheel(o_(1.26,1.5 if q else 2.35),(dx,dy,0),.07,'red' if q else 'yellow')
+        hz=cell(3,3);b.quad('panel',(fx+g*.012,y,.80),(0,g,0),(0,0,1),.78,.10,(hz[0],hz[3]-.02,(hz[0]+hz[2])/2,hz[3]-.004))
         u0,v0,u1,v1=nc;k=n-1;cu=u0+(k%5)*205/4096;cv=v1-(k//5)/16;b.box('white',(fx+g*.02,y,2.68),(.03,.38,.46),.01);b.quad('panel',(fx+g*.038,y,2.68),(0,g,0),(0,0,1),.34,.42,(cu,cv-1/16,cu+205/4096,cv))
         b.box('grey',(fx+g*.03,y-.0,1.24),(.12,.62,.30),.02);[b.gauge((fx+g*.092,y+d,1.27),(g,0,0),.075) for d in(-.2,0)]
         l=dyn(f'TubeLamp_{s}{i+1:02d}',R_,(fx+g*.10,y+.2,1.27));l.lathe('alarm',(fx+g*.09,y+.2,1.27),(g,0,0),[(.05,0),(.045,.03),(.02,.045)],12);l.done()
@@ -298,9 +329,9 @@ for i in range(10):
 for x in(-1.25,1.25):b.pipe('steel',[(x,9.1,3.35),(x,40.9,3.35)],.09,n=10);b.pipe('cream',[(x*.72,9.1,3.7),(x*.72,40.9,3.7)],.12,n=10);cables(b,9.1,40.9,x*1.18,3.05,4)
 for x in(-1.42,1.42):
     b.cyl('yellow',(x,9.6,1.02),(x,40.4,1.02),.022,6)
-OBST[R_]+=[(-4.5,-1.36,9,41),(1.36,4.5,9,41)];b.done();man(R_,(-.75,22,0),pi/2,'work');man(R_,(.8,33.5,0),-pi/2,'work')
+OBST[R_]+=[(-4.5,-1.36,9,41),(1.36,4.5,9,41)];b.done()
 # ================================================================ crew quarters
-R_='crew';b=B('Room_crew',R_);shell(b,R_,low='wood');tubes(b,R_,[(0,y,2.72) for y in(43.8,47.2,50.6,54,57)],pw=30);cables(b,42.1,57.9,-1.0,2.62,4);b.pipe('cream',[(.95,42.1,2.66),(.95,57.9,2.66)],.07)
+R_='crew';b=B('Room_crew',R_);shell(b,R_,fl='linog',wall='cream',low='wood');tubes(b,R_,[(0,y,2.72) for y in(43.8,47.2,50.6,54,57)],pw=30);cables(b,42.1,57.9,-1.0,2.62,4);b.pipe('cream',[(.95,42.1,2.66),(.95,57.9,2.66)],.07)
 for k in range(2):
     y=43.7+k*2.15
     for z in(.35,1.08,1.81):
@@ -308,6 +339,36 @@ for k in range(2):
     for yy in(-1.02,1.02):b.box('wood',(-3.05,y+yy,1.25),(1.05,.05,2.5),.01)
     for q in range(5):b.cyl('steel',(-2.5,y+.95-.0,.35+q*.38),(-2.5,y+.65,.35+q*.38),.013,6)
 OBST[R_].append((-4.3,-2.4,42,47.1))
+for s_ in(-1,1):
+    y=42.4
+    while y<57.8:
+        if not(s_>0 and 51.7<y<58):
+            b.box('wood',(s_*3.93,y+.52,1.36),(.05,1.02,2.10),.004);b.box('steel',(s_*3.90,y,1.36),(.02,.025,2.10),.002)
+        y+=1.05
+b.box('carpet',(2.7,45.0,.008),(2.6,3.3,.016),.004)
+for y in(42.55,44.8,47.05):                       # cabin walls, bunks curtained off
+    b.box('wood',(-2.42,y,1.28),(.10,.12,2.56),.015)
+b.box('wood',(-2.42,44.8,2.45),(.12,4.6,.16),.015);b.cyl('brass',(-2.36,42.6,2.33),(-2.36,47.0,2.33),.014,8)
+for c0,c1 in((42.62,43.25),(44.45,44.98),(46.5,47.0)):
+    n_=int((c1-c0)*34);b.add('curtain',[(-2.36+.045*sin(i*1.25)+.01*sin(i*3.1),c0+(c1-c0)*i/n_,z) for z in(.12,1.2,2.31) for i in range(n_+1)],[(r*(n_+1)+i,r*(n_+1)+i+1,(r+1)*(n_+1)+i+1,(r+1)*(n_+1)+i) for r in range(2) for i in range(n_)]+[(r*(n_+1)+i,(r+1)*(n_+1)+i,(r+1)*(n_+1)+i+1,r*(n_+1)+i+1) for r in range(2) for i in range(n_)])
+for x0,x1 in((1.0,3.9),(-3.9,-1.0)):              # panelled lower ceiling with battens
+    b.box('hatch',((x0+x1)/2,46.6 if x0>0 else 44.8,2.60),(x1-x0,8.6 if x0>0 else 5.2,.05),.01)
+    for q in range(8 if x0>0 else 5):b.box('wood',((x0+x1)/2,42.5+q*1.15,2.56),(x1-x0,.07,.05),.008)
+for q in range(5):                                # steel lockers with vents by the galley
+    y=49.75+q*.42
+    b.box('dkgreen',(3.75,y,.98),(.52,.40,1.92),.02);b.box('steel',(3.475,y+.13,1.0),(.02,.03,.14),.004);[b.box('black',(3.482,y,1.66+j*.05),(.012,.22,.014),.002) for j in range(4)]
+OBST[R_].append((3.4,4.3,49.5,51.7))
+b.box('wood',(3.98,45.0,1.72),(.20,2.4,.04),.008);b.box('wood',(3.98,45.0,2.08),(.20,2.4,.04),.008)       # books over the mess table
+random.seed(8)
+for z_ in(1.74,2.10):
+    y=43.9
+    while y<46.05:
+        w_=random.uniform(.025,.055);h_=random.uniform(.17,.26)
+        if random.random()<.88:b.box(random.choice(('carpet','blue','dkgreen','wood','yellow','grey')),(3.96,y+w_/2,z_+.01+h_/2),(.15,w_*.92,h_),.004)
+        y+=w_
+b.lathe('dkgreen',(2.7,45.0,1.98),(0,0,1),[(.24,0),(.25,.02),(.09,.15),(.03,.19)],24);b.tube('steel',[(2.7,45.0,2.15),(2.7,45.0,2.58)],.010,6);b.lathe('lamp',(2.7,45.0,1.99),(0,0,1),[(.11,0),(.05,.04)],14);area((2.7,45.0,1.95),(.3,.3),9,(1,.84,.58))
+for y in(43.3,46.4):b.box('brass',(4.02,y,1.6),(.05,.46,.34),.01);b.box('blue',(3.99,y,1.6),(.03,.38,.26),.004)
+for i in range(3):b.pad('black',(-2.18,43.4+i*.95,.07),(.12,.30,.13),.5,12,6);b.pad('black',(-2.02,43.4+i*.95,.07),(.12,.30,.13),.5,12,6)
 b.box('wood',(2.7,45.0,.76),(1.1,2.9,.05),.015)                       # mess table, benches, samovar
 for y in(43.9,46.1):b.box('steel',(2.7,y,.38),(.10,.10,.74),.01);b.box('steel',(2.7,y,.02),(.6,.4,.03),.01)
 for x in(1.85,3.55):b.box('leather',(x,45,.47),(.40,2.9,.10),.04);b.box('wood',(x,45,.22),(.32,2.7,.42),.01)
@@ -330,10 +391,10 @@ for z in range(12):b.box('wood',(1.655,54.6,.12+z*.215),(.035,5.4,.18),.012)
 b.box('glass',(1.63,53.4,1.55),(.03,.62,.9),.01);b.box('ember',(1.622,53.4,1.55),(.02,.54,.82),.01);b.box('wood',(1.62,55.2,1.05),(.06,.85,2.0),.015);b.box('brass',(1.57,55.5,1.05),(.05,.04,.3),.01);area((1.5,53.4,1.55),(.8,.6),14,(1,.5,.2),(0,-pi/2,0));OBST[R_].append((1.45,4.3,51.8,58))
 u=cell(3,3);mx,my=(u[0]+u[2])/2,(u[1]+u[3])/2
 b.quad('panel',(2.72,51.83,1.7),(1,0,0),(0,0,1),.8,.8,(u[0],u[1],mx,my));b.quad('panel',(-1.45,57.97,1.55),(1,0,0),(0,0,1),.6,.6,(mx,u[1],u[2],my))
-b.done();man(R_,(1.88,44.3,-.08),-pi/2,cap=0);man(R_,(3.52,45.6,-.08),pi/2,cap=0);man(R_,(2.35,48.6,0),-pi/2,'work',cap=0)
+b.done()
 # ================================================================ torpedo room
-R_='torpedo';b=B('Room_torpedo',R_);shell(b,R_,fl='tread',low='grey');tubes(b,R_,[(x,y,3.72) for x in(-.9,.9) for y in(61.2,64.8,68.4,72)],pw=52)
-def torp(b,x,y,z,L=6.6,r=.27,m='dkgreen'):
+R_='torpedo';b=B('Room_torpedo',R_);shell(b,R_,fl='lino',low='cream');tubes(b,R_,[(x,y,3.72) for x in(-.9,.9) for y in(61.2,64.8,68.4,72)],pw=52)
+def torp(b,x,y,z,L=6.6,r=.27,m='torpc'):
     b.lathe(m,(x,y,z),(0,1,0),[(.03,-L/2),(.10,-L/2+.12),(r*.62,-L/2+.5),(r,-L/2+1.3),(r,L/2-1.15)],22);b.lathe('red',(x,y,z),(0,1,0),[(r,L/2-1.15),(r*.99,L/2-.7),(r*.86,L/2-.3),(r*.55,L/2-.06),(0,L/2)],22);b.ring('brass',(x,y+L/2-1.15,z),(0,1,0),r,.012,22,5);b.ring('steel',(x,y-.5,z),(0,1,0),r,.012,22,5)
     for k in range(4):a=pi/4+k*pi/2;b.box('steel',(x+cos(a)*r*.75,y-L/2+.42,z+sin(a)*r*.75),(.03+abs(cos(a))*.22,.35,.03+abs(sin(a))*.22),.004)
     for k in range(5):
@@ -360,31 +421,53 @@ b.box('grey',(0,71.8,.02),(.5,4.6,.04),.01)
 desk(b,R_,(-3.0,72.4,0),pi/2,1.6,cell(0,2),('torp',));b.cab((4.05,72.2,0),-pi/2,1.6,2.1,.4,cell(3,1),t=.2);OBST[R_]+=[(-4.3,-2.5,71.3,73.5),(3.3,4.3,71,73.4),(-4.3,4.3,73.9,75)]
 b.pipe('blue',[(-3.2,59.1,3.35),(-3.2,74.8,3.35)],.09);b.pipe('red',[(3.2,59.1,3.35),(3.2,74.8,3.35)],.07);cables(b,59.1,74.8,0,3.78,8)
 b.box('yellow',(0,67,3.55),(.14,14,.10),.01);b.box('yellow',(0,66,3.36),(.35,.6,.30),.03);b.tube('steel',[(0,66,3.2),(0,66,2.6)],.012);b.ring('steel',(0,66,2.54),(1,0,0),.06,.015,12)
-b.done();man(R_,(-2.42,72.4,0),pi/2,'work');man(R_,(1.0,72.6,0),0,'work')
+b.done()
 # ================================================================ reactor control
-R_='reactor';b=B('Room_reactor',R_);shell(b,R_,low='green');tubes(b,R_,[(x,y,2.86) for x in(-1.6,1.6) for y in(-18.8,-15,-11.2)],pw=34);cables(b,-20.9,-9.1,2.9,2.62,7);b.pipe('red',[(-.95,-20.9,2.8),(-.95,-9.1,2.8)],.07);b.pipe('cream',[(.95,-20.9,2.76),(.95,-9.1,2.76)],.09)
+R_='reactor';b=B('Room_reactor',R_);shell(b,R_,fl='lino',low='cream');tubes(b,R_,[(x,y,2.86) for x in(-1.6,1.6) for y in(-18.8,-15,-11.2)],pw=34);cables(b,-20.9,-9.1,2.9,2.62,7);b.pipe('red',[(-.95,-20.9,2.8),(-.95,-9.1,2.8)],.07);b.pipe('cream',[(.95,-20.9,2.76),(.95,-9.1,2.76)],.09)
 desk(b,R_,(-2.75,-15.2,0),pi/2,5.0,cell(2,2),('rx1','rx2','rx3','rx4'),h=1.42);b.seat((-2.15,-14.3,0),pi/2);b.seat((-2.15,-16.1,0),pi/2)
 b.box('grey',(-4.05,-15.2,1.62),(.14,5.0,2.3),.02);b.quad('panel',(-3.95,-15.2,2.05),(0,1,0),(0,0,1),4.6,1.35*1.7/1.7,cell(0,1,2));OBST[R_].append((-4.4,-1.8,-17.8,-12.6))
 for i in range(4):b.cab((4.2,-19.4+i*1.35,0),-pi/2,1.28,2.15,.45,cell([2,1,2,3][i],1 if i%2==0 else 0),m='grey' if i%2 else 'green',t=.2)
 OBST[R_].append((3.4,4.4,-20.2,-14.4))
-cx,cy=2.6,-11.6                                                        # inspection well over the core
+cx,cy=2.35,-12.2                                                        # inspection well over the core
 b.lathe('steel',(cx,cy,0),(0,0,1),[(1.15,0),(1.15,.62),(1.05,.70),(.86,.70),(.86,.02)],36);b.ring('yellow',(cx,cy,.70),(0,0,1),1.05,.03,36)
 for q in range(18):a=2*pi*q/18;b.lathe('steel',(cx+cos(a)*.96,cy+sin(a)*.96,.69),(0,0,1),[(.03,0),(.03,.04)],6)
+b.lathe('yellow',(cx,cy,0),(0,0,1),[(1.52,.0),(1.52,.012),(1.16,.012)],48)
+for q in range(24):
+    a=2*pi*q/24;a2=a+pi/24;b.add('black',[(cx+cos(t_)*r_,cy+sin(t_)*r_,.016) for r_,t_ in((1.17,a),(1.51,a+.09),(1.51,a2+.09),(1.17,a2))],[(0,1,2,3)])
+for z_ in(.14,.30,.46):b.lathe('dkgreen',(cx,cy,z_),(0,0,1),[(1.15,-.03),(1.20,-.03),(1.20,.03),(1.15,.03)],40)
+b.lathe('green',(cx,cy,2.02),(0,0,1),[(1.02,0),(1.10,.03),(1.10,.16),(1.00,.20),(.80,.34),(.40,.44),(.0,.46)],44)               # raised vessel head with drives
+for q in range(16):a=2*pi*q/16;b.lathe('steel',(cx+cos(a)*1.05,cy+sin(a)*1.05,2.20),(0,0,1),[(.035,-.24),(.035,.05),(.02,.07)],8)
+for q in range(7):
+    a=2*pi*q/6;r_=0 if q==6 else .50;X,Y=cx+cos(a)*r_,cy+sin(a)*r_;b.lathe('steel',(X,Y,2.30),(0,0,1),[(.075,0),(.075,.30),(.055,.32),(.055,.70)],12);b.ring('brass',(X,Y,2.62),(0,0,1),.075,.012,12,5);b.cyl('steel',(X,Y,2.04),(X,Y,1.55),.020,8);b.tube('black',[(X,Y,2.9),(X-.3,Y-.1,2.86),(X-1.0,Y-.4,2.80)],.016,6)
+for a in range(4):
+    q=pi/4+a*pi/2;b.lathe('hatch',(cx+cos(q)*1.28,cy+sin(q)*1.28,0),(0,0,1),[(.09,0),(.09,.05),(.055,.07),(.055,2.95)],14);b.box('grey',(cx+cos(q)*1.16,cy+sin(q)*1.16,2.10),(.18,.18,.10),.02)
+for s_,z_ in((1,.40),(-1,.40)):                    # coolant loops
+    b.pipe('white',[(cx+s_*.35,cy+1.10,z_),(cx+s_*.35,cy+1.75,z_),(cx+s_*.35,cy+1.75,2.5),(cx+s_*.35,-9.05,2.5)],.17,n=18,step=.9);b.wheel((cx+s_*.35-.0,cy+1.50,1.35),(0,-1,0),.16,'red' if s_>0 else 'blue')
 c=dyn('Core',R_,(cx,cy,.1));c.lathe('core',(cx,cy,.06),(0,0,1),[(.84,0),(.0,.001)],32);c.done()
 rd=dyn('Rods',R_,(cx,cy,.1))
 for i in range(-3,4):
     for j in range(-3,4):
         if i*i+j*j<11:rd.cyl('steel',(cx+i*.2,cy+j*.2,.1),(cx+i*.2,cy+j*.2,.62),.045,8);rd.lathe('brass',(cx+i*.2,cy+j*.2,.62),(0,0,1),[(.05,0),(.03,.05)],8)
-rd.done();area((cx,cy,.35),(1.0,1.0),36,(.15,.6,1),(pi,0,0))
-for a in range(4):q=pi/4+a*pi/2;b.cyl('yellow',(cx+cos(q)*1.35,cy+sin(q)*1.35,0),(cx+cos(q)*1.35,cy+sin(q)*1.35,1.05),.022,8)
-b.ring('yellow',(cx,cy,1.05),(0,0,1),1.35,.022,40,6);OBST[R_].append((1.05,4.4,-13.1,-10.1))
-b.cab((-2.0,-9.04,0),0,1.4,2.1,.35,cell(1,0),t=.2);OBST[R_].append((-2.8,-1.2,-9.5,-9));b.done();man(R_,(-2.13,-14.3,0),pi/2);man(R_,(-2.13,-16.1,0),pi/2);man(R_,(2.75,-17.4,0),-pi/2,'work')
+rd.done();area((cx,cy,.35),(1.2,1.2),120,(.12,.55,1),(pi,0,0))
+for a in range(10):q=a*pi/5;b.cyl('yellow',(cx+cos(q)*1.5,cy+sin(q)*1.5,0),(cx+cos(q)*1.5,cy+sin(q)*1.5,1.05),.020,8)
+for z_ in(.55,1.05):b.ring('yellow',(cx,cy,z_),(0,0,1),1.5,.020,44,6)
+OBST[R_].append((.75,4.4,-13.8,-9.0))
+b.cab((-2.0,-9.04,0),0,1.4,2.1,.35,cell(1,0),t=.2);OBST[R_].append((-2.8,-1.2,-9.5,-9));b.done()
 # ================================================================ engine room
 R_='engine';b=B('Room_engine',R_);shell(b,R_,fl='tread',low='cream');tubes(b,R_,[(0,y,4.75) for y in range(-44,-22,4)],pw=100,L=1.8);tubes(b,R_,[(x,y,3.4) for x in(-4.0,4.0) for y in(-42,-36,-30,-25)],pw=22,L=.9)
 for s in(-1,1):
     x=s*2.75;b.lathe('green',(x,-27.5,1.55),(0,1,0),[(.35,-4.0),(.55,-3.95),(.62,-3.4),(1.28,-3.2),(1.28,-3.0),(1.18,-2.95),(1.18,-1.2),(1.28,-1.15),(1.28,-.95),(1.05,-.9),(.92,.8),(1.02,.85),(1.02,1.05),(.80,1.1),(.70,2.3),(.80,2.35),(.80,2.55),(.45,2.6),(.40,3.2)],36)
     for yy,rr in((-3.1,1.24),(-1.05,1.24),(.95,.98)):
         for q in range(24):a=2*pi*q/24;b.lathe('steel',(x+cos(a)*rr,-27.5+yy+.09,1.55+sin(a)*rr),(0,1,0),[(.032,0),(.032,.05)],6)
+    for yy in(-2.6,-2.1,-1.6,-.5,.1,.55,1.4,1.9):                   # lagging bands on the casing
+        rr=1.19 if yy<-1.2 else (.92+(.8-yy)*.0765 if yy<.85 else .80-(yy-1.1)*.083);b.lathe('steel',(x,-27.5+yy,1.55),(0,1,0),[(rr,-.02),(rr+.012,-.02),(rr+.012,.02),(rr,.02)],40)
+    for q in range(5):                                             # steam chest nozzles arching over
+        yy=-30.35+q*.34;b.tube('copper',[(x-s*1.12,yy,2.0),(x-s*1.35,yy,2.5),(x-s*.95,yy,2.98),(x,yy,3.08),(x+s*.7,yy,2.75)],.055,10);b.lathe('brass',(x-s*1.05,yy,1.9),(0,0,1),[(.08,0),(.08,.12)],10)
+    b.lathe('hatch',(x,-30.55,3.10),(0,1,0),[(.16,0),(.19,.03),(.19,1.66),(.16,1.70)],20)
+    b.box('dkgreen',(x-s*1.36,-27.35,1.45),(.10,1.70,.78),.03);[b.gauge((x-s*1.42,-27.98+q*.42,1.60),(-s,0,0),.155) for q in range(4)];[b.lathe(('red','yellow','red')[q%3],(x-s*1.41,-28.05+q*.28,1.22),(-s,0,0),[(.045,0),(.04,.03),(.02,.045)],12) for q in range(6)]
+    u=cell(0,3);H=(u[3]-u[1])/12;b.quad('panel',(x-s*1.415,-27.35,1.93),(0,-s,0),(0,0,1),1.3,.108,(u[0],u[3]-H*6,u[2],u[3]-H*5));b.tube('steel',[(x-s*1.36,-26.6,1.1),(x-s*1.36,-26.6,.02)],.03,8);b.tube('steel',[(x-s*1.36,-28.1,1.1),(x-s*1.36,-28.1,.02)],.03,8)
+    for q in range(6):b.box('grey',(x-s*1.262,-35.1+q*.42,2.2),(.02,.05,.62),.004)                         # generator cooling fins and terminal box
+    b.box('orange',(x-s*1.33,-34.05,.72),(.16,.9,.46),.03);[b.tube('black',[(x-s*1.36,-34.35+q*.2,.5),(x-s*1.40,-34.35+q*.2,.12),(x-s*1.2,-34.35+q*.2,.03)],.03,8) for q in range(4)]
     b.box('grey',(x,-28.8,.25),(1.9,4.6,.5),.04);b.box('grey',(x,-24.6,.45),(1.0,1.2,.9),.04)
     b.box('dkgreen',(x,-34.0,1.35),(2.5,2.8,2.6),.12);b.lathe('dkgreen',(x,-35.42,1.6),(0,1,0),[(.95,0),(.95,2.84)],32);b.box('black',(x-s*1.27,-34,1.7),(.03,1.4,.7),.01);b.gauge((x-s*1.29,-34.35,1.75),(-s,0,0),.16);b.gauge((x-s*1.29,-33.75,1.75),(-s,0,0),.16)
     sh=dyn('Shaft_'+('P' if s<0 else 'S'),R_,(x,-40.6,1.6));sh.lathe('steel',(x,-40.6,1.6),(0,1,0),[(.27,-5.4),(.27,-2.1),(.46,-2.08),(.46,-1.86),(.27,-1.84),(.27,1.9),(.46,1.92),(.46,2.14),(.27,2.16),(.27,5.2)],28)
@@ -401,8 +484,33 @@ for s in(-1,1):
     for z in(.55,1.0):b.cyl('yellow',(s*1.15,-45,z),(s*1.15,-24,z),.022,8)
     OBST[R_].append((-4.6 if s<0 else 1.05,-1.05 if s<0 else 4.6,-46,-23.2))
 cables(b,-45.9,-22.1,0,4.55,8);b.cab((0,-45.95,0),pi,1.7,2.2,.4,cell(1,0),t=.2);OBST[R_].append((-1.1,1.1,-46,-45.2))
-b.done();man(R_,(.55,-33.6,0),-pi/2,'stand');man(R_,(-.5,-41,0),pi/2,'work')
+b.done()
 
+def clutter(room,xs,seed):
+    """wall lockers, junction boxes, valves, conduit drops, extinguishers and signs in every free bay"""
+    random.seed(seed);y0,y1,hw,h=ROOMS[room];b=B('Clutter_'+room,room);y=y0+1.0
+    while y<y1-.8:
+        for s in(-1,1):
+            x=s*(hw-.10);busy=any(o[0]-.15<x*.94<o[1]+.15 and o[2]-.45<y<o[3]+.45 for o in OBST[room]);k=random.random();z=1.95 if busy else 1.35
+            if k<.30:b.box('orange' if k<.20 else 'green',(x-s*.10,y,z),(.18,.42,.55),.03);b.quad('panel',(x-s*.195,y,z),(0,-s,0),(0,0,1),.34,.34,cell(random.randrange(4),0));b.tube('black',[(x-s*.08,y,z+.27),(x-s*.10,y,min(h-.5,z+.9))],.018,6)
+            elif k<.52:
+                for q in range(3):b.pipe(('blue','cream','red')[q],[(x-s*(.10+q*.02),y-.24+q*.22,.05 if not busy else 1.7),(x-s*(.10+q*.02),y-.24+q*.22,h*.80)],.028+.008*q,n=8,step=1.1);b.wheel((x-s*(.24+q*.02),y-.24+q*.22,z+.1*q),(-s,0,0),.075,('blue','yellow','red')[q])
+            elif k<.66 and not busy:b.box('orange',(x-s*.22,y,.95),(.40,.70,1.86),.03);b.box('steel',(x-s*.425,y+.24,1.0),(.02,.03,.16),.004);[b.box('black',(x-s*.425,y,1.62+q*.05),(.01,.36,.015),.002) for q in range(4)];OBST[room].append((x-s*.44 if s>0 else x-.02,x+.02 if s>0 else x+.44,y-.36,y+.36))
+            elif k<.80:[(b.box('red',(x-s*.09,y,z-.42+q*.22),(.13,.30,.18),.025),b.tube('black',[(x-s*.16,y-.07,z-.34+q*.22),(x-s*.19,y-.07,z-.33+q*.22),(x-s*.19,y+.07,z-.33+q*.22),(x-s*.16,y+.07,z-.34+q*.22)],.010,5)) for q in range(3)];b.box('steel',(x-s*.03,y,z-.20),(.02,.40,.76),.006);u=cell(0,3);H=(u[3]-u[1])/12;i=random.randrange(12);b.quad('panel',(x-s*.06,y,z+.32),(0,-s,0),(0,0,1),.55,.07,(u[0],u[3]-H*(i+1),u[2],u[3]-H*i))
+            else:
+                for q in range(2):b.gauge((x-s*.07,y-.13+q*.26,z+.25),(-s,0,0),.085)
+                b.box('grey',(x-s*.06,y,z),(.10,.5,.16),.02);b.tube('copper',[(x-s*.07,y-.13,z+.16),(x-s*.09,y-.13,z-.35)],.012,6)
+        y+=1.05
+    y=y0+.7
+    while y<y1-.4:                                 # ceiling: handholds, speakers, junctions
+        xs_=random.choice((-1,1))*random.uniform(.55,hw*.42)
+        if random.random()<.55:b.box('grey',(xs_,y,h-.34),(.26,.34,.14),.02);b.tube('black',[(xs_,y+.17,h-.34),(xs_,y+.7,h-.27),(xs_*1.3,y+1.1,h-.30)],.016,6)
+        else:b.lathe('white',(xs_,y,h-.30),(0,0,-1),[(.10,0),(.11,.05),(.09,.07),(.03,.05)],16)
+        y+=1.35
+    for s in(-1,1):cables(b,y0+.1,y1-.1,s*hw*.80,h*.76,5,w=.045)
+    b.done()
+for i_,r_ in enumerate(ROOMS):
+    if r_!='missile':clutter(r_,None,i_+11)
 # ================================================================ export and bake
 tris={}
 for r,os_ in DYN.items():
@@ -418,7 +526,7 @@ ST=dict(helm=dict(room='control',use=(-1.35,4.45),eye=(-2.72,4.6,1.60),at=(-2.5,
 json.dump(dict(rooms=ROOMS,order=ORDER,obst=OBST,stations=ST),open(OUT+'/interior.json','w'))
 bpy.ops.preferences.addon_enable(module='cycles');sc.render.engine='CYCLES';sc.cycles.device='CPU';sc.cycles.samples=SPP;sc.cycles.max_bounces=5;sc.cycles.diffuse_bounces=4;sc.cycles.sample_clamp_indirect=4
 sc.world=bpy.data.worlds.new('W');sc.world.use_nodes=True;sc.world.node_tree.nodes['Background'].inputs[0].default_value=(0,0,0,1)
-sc.render.bake.use_pass_color=False;sc.render.bake.use_pass_direct=sc.render.bake.use_pass_indirect=True;sc.render.bake.margin=6
+sc.render.bake.use_pass_color=False;sc.render.bake.use_pass_direct=sc.render.bake.use_pass_indirect=True;sc.render.bake.margin=0
 import numpy as np,cv2,time,ctypes,glob
 def denoise(a):
     """Intel Open Image Denoise, using the copy bundled with Blender"""
@@ -434,6 +542,31 @@ def denoise(a):
         if c==0 and o.max()>0:print('denoised with',kind.decode());return o
         print('denoise',kind,c,e.value)
     return a
+def islands(obs):
+    """label every UV island, so that light never smears from one part to its neighbour on the sheet"""
+    ID=np.zeros((RES,RES),np.int32);n=0
+    for o in obs:
+        me=o.data;nl=len(me.loops);uv=np.empty(nl*2,np.float32);me.uv_layers['LM'].data.foreach_get('uv',uv);uv=uv.reshape(-1,2);vi=np.empty(nl,np.int32);me.loops.foreach_get('vertex_index',vi)
+        ky=np.round(uv*65536).astype(np.int64);k=vi.astype(np.int64)*(1<<34)+ky[:,0]*(1<<17)+ky[:,1];_,inv=np.unique(k,return_inverse=True)
+        par=list(range(inv.max()+1))
+        def fd(a):
+            while par[a]!=a:par[a]=par[par[a]];a=par[a]
+            return a
+        pl=[tuple(q.loop_indices) for q in me.polygons]
+        for q in pl:
+            r=fd(inv[q[0]])
+            for l in q[1:]:par[fd(inv[l])]=r
+        lab={}
+        for q in pl:
+            i=lab.setdefault(fd(inv[q[0]]),len(lab)+1);P_=np.round((np.column_stack([uv[list(q),0],1-uv[list(q),1]])*RES-.5)*16).astype(np.int32);cv2.fillPoly(ID,[P_],int(n+i),cv2.LINE_8,4)
+        n+=len(lab)
+    return ID
+def clean(a,ID):
+    L=ctypes.CDLL(HERE+'/isl.so');a=np.ascontiguousarray(a,np.float32);ok=(a.sum(2)>0)&(ID>0);ID=np.where(ok,ID,0).astype(np.int32)
+    def fill(x):                                          # background takes the colour of the nearest island
+        _,lb=cv2.distanceTransformWithLabels((ID<=0).astype(np.uint8),cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL);src=np.zeros((lb.max()+1,3),np.float32);yy,xx=np.nonzero(ID>0);src[lb[yy,xx]]=x[yy,xx];return src[lb]
+    o=np.zeros_like(a);P=ctypes.c_void_p;L.isl(a.ctypes.data_as(P),ID.ctypes.data_as(P),o.ctypes.data_as(P),RES,RES,7,ctypes.c_float(3.2))
+    d=denoise(fill(a));edge=np.zeros((RES,RES),np.uint8);edge[:,1:]|=ID[:,1:]!=ID[:,:-1];edge[1:]|=ID[1:]!=ID[:-1];ds=cv2.distanceTransform(1-edge,cv2.DIST_L2,5);w=np.clip((ds-3)/9,0,1)[...,None];return fill(o*(1-w)+d*w)
 for m in M.values():                      # only the lamps' area lights should light the bake
     b_=m.node_tree.nodes['Principled BSDF'];m['es']=b_.inputs['Emission Strength'].default_value;b_.inputs['Emission Strength'].default_value=0
 only=os.environ.get('ROOMS','').split(',') if os.environ.get('ROOMS') else ORDER
@@ -446,7 +579,7 @@ for r in only:
     for o in bpy.data.objects:o.hide_render=o.type=='MESH' and o.get('room')!=r
     bpy.ops.object.bake(type='DIFFUSE')
     a=np.empty(RES*RES*4,np.float32);im.pixels.foreach_get(a);a=a.reshape(RES,RES,4)[::-1,:,:3]
-    a=denoise(np.clip(a,0,8));np.save(f'{OUT}/lm_{r}.npy',a.astype(np.float16));print('BAKED',r,round(time.time()-t0),'s mean',a[a>0].mean() if (a>0).any() else 0,'p99',np.percentile(a,99),flush=True)
+    a=clean(np.clip(a,0,8),islands(obs));np.save(f'{OUT}/lm_{r}.npy',a.astype(np.float16));print('BAKED',r,round(time.time()-t0),'s mean',a[a>0].mean() if (a>0).any() else 0,'p99',np.percentile(a,99),flush=True)
 for o in bpy.data.objects:
     if o.type=='MESH':
         o.hide_render=False

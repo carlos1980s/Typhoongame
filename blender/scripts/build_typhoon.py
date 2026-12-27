@@ -29,7 +29,7 @@ def mat(name,color=(.1,.1,.1),rough=.5,metal=0,emit=None,tex=None,ns=1.0):
         nt.links.new(c.outputs[0],b.inputs['Base Color']);nt.links.new(n.outputs[0],nm.inputs['Color']);nt.links.new(nm.outputs[0],b.inputs['Normal'])
         nt.links.new(o.outputs[0],sp.inputs[0]);nt.links.new(sp.outputs['Green'],b.inputs['Roughness'])
     return m
-HULL=mat('Hull',tex='hull',ns=.6);PLATE=mat('Plating',tex='plate',ns=.55)
+HULL=mat('Hull',tex='hull',ns=.6);PLATE=mat('Plating',tex='plate',ns=.5);DECK=mat('Deck',tex='deck',ns=.7)
 BRONZE=mat('Propeller bronze',(.42,.24,.10),.32,1);STEEL=mat('Mast steel',(.36,.39,.40),.42,.7)
 GLASS=mat('Bridge glass',(.012,.02,.025),.06,0);DARK=mat('Recess',(.012,.014,.015),.8)
 RED=mat('Red star',(.55,.02,.015),.5);WHITE=mat('White paint',(.62,.62,.58),.6);LINER=mat('Hatch liner',(.40,.16,.07),.6)
@@ -122,7 +122,7 @@ def section(s):
         q=(1-(1-s/24)**2.25)**(1/2.15);return HW*q,HT*(1-(1-s/24)**2.6)**(1/2.1),HB*(1-(1-s/24)**2.2)**(1/2.0),-0.4*(1-s/24)
     if s<112:return HW,HT,HB,0
     t=(s-112)/(169-112);e=t*t*(3-2*t)
-    w=HW*(1-t**1.75)+.35*t;return w,HT*(1-t**1.9)+.5*t,HB*(1-t**1.7)+.5*t,1.1*e
+    w=HW*(1-t**1.75)+2.75*t;return w,HT*(1-t**1.9)+.95*t,HB*(1-t**1.7)+.9*t,1.15*e
 st=[24*(1-cos(pi/2*i/22)) for i in range(1,23)]+[24+88*i/40 for i in range(1,41)]+[112+57*i/34 for i in range(1,35)]
 N=48;rings=[];uv=[]
 def girth(s):
@@ -145,33 +145,37 @@ bm=bmesh.new();bm.from_mesh(hull.data);bmesh.ops.remove_doubles(bm,verts=bm.vert
 
 # ---------------------------------------------------------------- casing (flat missile deck)
 static=[]
-CZ=8.05
+CZ=7.80
 def casing(s):
-    a=min(1,max(0,(s-13)/13));b=min(1,max(0,(150-s)/34));k=min(sin(a*pi/2),sin(b*pi/2));return 6.9*(.35+.65*k),k
-R=[]
-for i in range(49):
-    s=13+137*i/48;w,k=casing(s);w0,t0,b0,z0=section(s);top=z0+t0
-    zt=top-.7+ (CZ-top+.7)*min(1,k*1.5) if s<90 else max(top-.5,top-.5+(CZ-top+.5)*k)
+    a=min(1,max(0,(s-9)/17));b=min(1,max(0,(152-s)/40));k=min(sin(a*pi/2),sin(b*pi/2));return 9.0*(.30+.70*k),k
+R=[];DU=[]
+for i in range(65):
+    s=9+143*i/64;w,k=casing(s);w0,t0,b0,z0=section(s);w=min(w,w0*.80);side=z0+t0*max(0,1-(w/w0)**2.35)**(1/2.35);zt=z0+t0+.35*min(1,k*1.6)
     ring=[]
-    for j in range(25):
-        a=pi*j/24;ring.append((w*sgn(cos(a),.42),Y(s),zt-1.9+1.9*sgn(sin(a),.42) if j not in(0,24) else zt-3.2))
+    for j in range(33):
+        a=pi*j/32;ring.append((w*sgn(cos(a),.62),Y(s),(side-.25)+(zt-side+.25)*sgn(sin(a),.50) if j not in(0,32) else side-1.4))
+        DU.append(((s-9)/143,.5+ring[-1][0]/18.4))
     R.append(ring)
-v,f=loft(R,False,(1,1));static.append(obj('Casing',v,f,PLATE,sharp=40))
-for x in(-6.1,6.1):                      # handrails
-    pts=[(x,Y(s),CZ+1.0) for s in range(30,86,5)];static.append(tube('Rail',pts,.045,STEEL,4))
-    for p in pts:static.append(tube('Post',[(p[0],p[1],CZ-.3),p],.045,STEEL,4))
+v,f=loft(R,False,(1,1));static.append(obj('Casing',v,f,DECK,uv=DU,sharp=60))
 
 # ---------------------------------------------------------------- 20 missile hatches, two rows of ten, ahead of the sail
 for i in range(10):
     for sd,x in(('P',-2.75),('S',2.75)):
         s=31+i*5.35;c=(x,Y(s),CZ-.05)
-        static.append(lathe('Coaming',[(1.95,-.4),(1.95,.10),(1.72,.16),(1.72,-.4)],PLATE,loc=c,seg=28))
-        static.append(lathe('Tube',[(1.70,-.35),(1.70,.02)],LINER,loc=c,seg=28))
-        # hinge on the outboard side so the lid swings up and out
-        hx=x+math.copysign(1.9,x);d=-math.copysign(1.9,x)
-        lid=lathe(f'Hatch_{sd}{i+1:02d}',[(1.70,.06),(1.74,.20),(1.62,.30),(.5,.36)],PLATE,seg=28,loc=(hx,Y(s),CZ-.05))
-        for q in lid.data.vertices:q.co.x+=d
-        lid.data.update()
+        static.append(lathe('Tube',[(1.70,-.9),(1.70,.0)],LINER,loc=c,seg=28))
+        # flush curved lid, hinged outboard; the deck pattern runs straight across it
+        hx=x+math.copysign(2.2,x);sg=1 if x>0 else -1;lv=[];lf=[];lu=[];NX,NY=10,10
+        for zz in(.075,-.12):
+            for a in range(NX+1):
+                for b in range(NY+1):
+                    X=(.55+(4.95-.55)*a/NX)*sg;yy=-2.06+4.12*b/NY;bow=.32*(1-abs(2*a/NX-1)**1.6)*(1 if b==NY else -1 if b==0 else 0);r_=min(1,abs(X)/9.0)
+                    lv.append((X-hx,yy+bow*.0,zz+.02-(CZ-7.45+.0)*0-.30*max(0,(abs(X)-3.4)/5.6)**2));lu.append(((s-yy-9)/143,.5+X/18.4))
+        n_=(NX+1)*(NY+1);g=lambda a,b,k=0:k*n_+a*(NY+1)+b
+        for a in range(NX):
+            for b in range(NY):lf+=[(g(a,b),g(a+1,b),g(a+1,b+1),g(a,b+1)),(g(a,b,1),g(a,b+1,1),g(a+1,b+1,1),g(a+1,b,1))]
+        for a in range(NX):lf+=[(g(a,0),g(a,0,1),g(a+1,0,1),g(a+1,0)),(g(a,NY),g(a+1,NY),g(a+1,NY,1),g(a,NY,1))]
+        for b in range(NY):lf+=[(g(0,b),g(0,b+1),g(0,b+1,1),g(0,b,1)),(g(NX,b),g(NX,b,1),g(NX,b+1,1),g(NX,b+1))]
+        obj(f'Hatch_{sd}{i+1:02d}',lv,lf,DECK,uv=lu,sharp=40,loc=(hx,Y(s),CZ-.06))
 
 # ---------------------------------------------------------------- sail
 def oval(z,s0,s1,w,n=40,p=.72,nose=.9):
@@ -179,41 +183,41 @@ def oval(z,s0,s1,w,n=40,p=.72,nose=.9):
     for j in range(n):
         a=2*pi*j/n;fx=cos(a);r.append((w*sgn(sin(a),p if fx<0 else nose),Y(c-h*sgn(fx,.86)),z))
     return r
-v,f=loft([oval(6.2,83,127,6.3),oval(8.3,83.6,126,6.0),oval(9.9,85.5,123,5.35),oval(10.7,88,120.5,4.5),oval(11.0,90,119,3.9)])
-static.append(obj('Sail base',v,f,PLATE,sharp=60))
-SR=[oval(10.6,91.2,118,3.55),oval(12.5,91.5,117.6,3.45),oval(15.2,92.0,117,3.3),oval(16.6,92.2,116.6,3.22),oval(17.0,92.6,116.2,2.95),oval(17.05,93.2,115.6,2.6)]
+v,f=loft([oval(6.0,83,125,6.6,56,.8,.9),oval(7.6,83.4,124.4,6.35,56,.8,.9),oval(9.2,85.0,122.4,5.75,56,.82,.9),oval(10.4,87.4,119.4,4.95,56,.85,.9),oval(11.2,90,116.6,4.15,56,.88,.9),oval(11.65,92.4,114.2,3.2,56,.9,.9)])
+static.append(obj('Sail base',v,f,PLATE,sharp=70))
+SR=[oval(10.6,91.6,114.0,3.05,56),oval(13.0,92.3,113.0,2.92,56),oval(15.6,93.1,111.9,2.76,56),oval(17.6,93.8,111.0,2.62,56),oval(18.25,94.2,110.5,2.42,56),oval(18.5,95.0,109.6,1.95,56),oval(18.55,95.8,108.8,1.5,56)]
 v,f=loft(SR);static.append(obj('Sail',v,f,PLATE,sharp=60))
-ST=17.05
-win=oval(14.95,91.93,117,3.38,n=88)         # wrap-around bridge windows
-for j in list(range(-8,9)):
+ST=18.5
+win=oval(16.55,93.38,111.4,2.70,n=88)         # wrap-around bridge windows
+for j in list(range(-7,8)):
     a,b=Vector(win[j%88]),Vector(win[(j+1)%88]);d=(b-a);a=a+d*.1;b=b-d*.1
     o=Vector((d.y,-d.x,0)).normalized()*.05
     if o.dot(Vector((a.x,a.y-Y(98),0)))<0:o=-o
-    static.append(obj('Window',[a+o,b+o,b+o+Vector((0,0,.85)),a+o+Vector((0,0,.85)),a-o*3,b-o*3,b-o*3+Vector((0,0,.85)),a-o*3+Vector((0,0,.85))],[(0,1,2,3),(4,7,6,5),(0,4,5,1),(3,2,6,7),(0,3,7,4),(1,5,6,2)],GLASS,smooth=False))
-static.append(box('Bridge well',(0,Y(96.5),ST+.02),(3.2,3.4,.1),DARK))
-for a in(-1.65,1.65):static.append(box('Bridge coaming',(a,Y(96.5),ST+.28),(.14,3.6,.56),PLATE,.04))
-static.append(box('Bridge screen',(0,Y(94.7),ST+.32),(3.4,.14,.64),PLATE,.04))
+    static.append(obj('Window',[a+o,b+o,b+o+Vector((0,0,.62)),a+o+Vector((0,0,.62)),a-o*3,b-o*3,b-o*3+Vector((0,0,.62)),a-o*3+Vector((0,0,.62))],[(0,1,2,3),(4,7,6,5),(0,4,5,1),(3,2,6,7),(0,3,7,4),(1,5,6,2)],GLASS,smooth=False))
+static.append(box('Bridge well',(0,Y(97.6),ST+.02),(2.3,3.0,.1),DARK))
+for a in(-1.2,1.2):static.append(box('Bridge coaming',(a,Y(97.6),ST+.18),(.12,3.2,.40),PLATE,.04))
+static.append(box('Bridge screen',(0,Y(96.0),ST+.22),(2.5,.12,.46),PLATE,.04))
 for x in(-1,1):                                # escape chambers beside the sail, doors, star
-    static.append(lathe('Escape chamber',[(2.0,-2.2),(2.0,.22),(1.75,.42),(.4,.5)],PLATE,loc=(x*4.0,Y(107),9.75),seg=32))
-    static.append(lathe('Chamber ring',[(1.25,.42),(1.35,.56),(1.2,.6),(1.1,.42)],WHITE,loc=(x*4.0,Y(107),9.77),seg=32))
-    static.append(box('Door',(x*3.48,Y(112.5),12.1),(.12,.95,2.0),DARK,.03))
-    for k in range(9):static.append(box('Rung',(x*(3.42-k*.028),Y(108.5),11.2+k*.6),(.16,.55,.07),STEEL))
-    P=[];cz,cy=13.2,Y(98.6)
+    static.append(lathe('Escape chamber',[(2.0,-2.2),(2.0,.22),(1.75,.42),(.4,.5)],PLATE,loc=(x*4.35,Y(104),9.15),seg=32))
+    static.append(lathe('Chamber ring',[(1.25,.42),(1.35,.56),(1.2,.6),(1.1,.42)],WHITE,loc=(x*4.35,Y(104),9.17),seg=32))
+    static.append(box('Door',(x*2.93,Y(107.6),12.7),(.12,.95,2.0),DARK,.03))
+    for k in range(9):static.append(box('Rung',(x*(3.02-k*.04),Y(105.4),11.9+k*.66),(.16,.55,.07),STEEL))
+    P=[];cz,cy=14.6,Y(100.2)
     for k in range(10):
-        r=1.15 if k%2==0 else .45;a=pi/2+k*pi/5;z=cz+r*sin(a);P.append((x*(3.37+(15.2-z)*.056+.07),cy+r*cos(a),z))
+        r=1.15 if k%2==0 else .45;a=pi/2+k*pi/5;z=cz+r*sin(a);P.append((x*(2.79+(15.6-z)*.062+.07),cy+r*cos(a),z))
     P+= [(p[0]-x*.3,p[1],p[2]) for p in P]
     static.append(obj('Star',P,[tuple(range(10)),tuple(range(19,9,-1))]+[(i,(i+1)%10,10+(i+1)%10,10+i) for i in range(10)],RED,smooth=False))
-for k in range(5):static.append(box('Mast well',(0 if k%2 else .5,Y(101+k*2.6),ST+.03),(1.0,1.3,.1),DARK))
+for k in range(5):static.append(box('Mast well',(0 if k%2 else .5,Y(100+k*1.95),ST+.03),(1.0,1.3,.1),DARK))
 
 # ---------------------------------------------------------------- masts (each its own object, raised = local z 0)
 def mast(name,s,x,parts):
     o=join(name,parts);o.location=(x,Y(s),ST);return o
 O=(0,0,0)
-mast('Mast_Periscope',101,.5,[cyl('a',O,.20,9.5,STEEL),cyl('b',(0,0,9.5),.13,1.2,STEEL),box('c',(0,0,10.95),(.34,.42,.62),STEEL,.06),box('g',(0,.22,11.0),(.2,.03,.26),GLASS)])
-mast('Mast_Attack',103.6,0,[cyl('a',O,.16,8.4,STEEL),cyl('b',(0,0,8.4),.09,1.5,STEEL),cyl('c',(0,0,9.9),.12,.3,GLASS)])
-mast('Mast_Radar',106.2,.5,[cyl('a',O,.32,5.4,STEEL),box('b',(0,0,5.6),(.6,.6,.5),STEEL,.08),box('c',(0,0,6.15),(3.3,.42,.62),PLATE,.12)])
-mast('Mast_Snorkel',108.8,0,[cyl('a',O,.55,4.6,PLATE,20),lathe('b',[(.55,0),(.85,.25),(.85,1.0),(.6,1.25)],PLATE,loc=(0,0,4.6),seg=20)])
-mast('Mast_Comms',111.4,.5,[cyl('a',O,.26,6.0,STEEL),lathe('b',[(.26,0),(.78,.35),(.78,1.3),(.45,1.85),(.1,2.0)],WHITE,loc=(0,0,6.0),seg=20)])
+mast('Mast_Periscope',100,.4,[cyl('a',O,.20,9.5,STEEL),cyl('b',(0,0,9.5),.13,1.2,STEEL),box('c',(0,0,10.95),(.34,.42,.62),STEEL,.06),box('g',(0,.22,11.0),(.2,.03,.26),GLASS)])
+mast('Mast_Attack',102,0,[cyl('a',O,.16,8.4,STEEL),cyl('b',(0,0,8.4),.09,1.5,STEEL),cyl('c',(0,0,9.9),.12,.3,GLASS)])
+mast('Mast_Radar',104,.4,[cyl('a',O,.32,5.4,STEEL),box('b',(0,0,5.6),(.6,.6,.5),STEEL,.08),box('c',(0,0,6.15),(3.3,.42,.62),PLATE,.12)])
+mast('Mast_Snorkel',106,0,[cyl('a',O,.55,4.6,PLATE,20),lathe('b',[(.55,0),(.85,.25),(.85,1.0),(.6,1.25)],PLATE,loc=(0,0,4.6),seg=20)])
+mast('Mast_Comms',107.9,.3,[cyl('a',O,.26,6.0,STEEL),lathe('b',[(.26,0),(.78,.35),(.78,1.3),(.45,1.85),(.1,2.0)],WHITE,loc=(0,0,6.0),seg=20)])
 
 # ---------------------------------------------------------------- stern: shaft fairings, ducts, propellers
 PX,PZ,PS=5.35,.9,159.0
@@ -224,6 +228,10 @@ for x in(-1,1):
         R.append([(x*ox+r*cos(2*pi*j/28),Y(s),oz+r*sin(2*pi*j/28)) for j in range(28)])
     v,f=loft(R);static.append(obj('Shaft fairing',v,f,PLATE,sharp=60))
     static.append(lathe('Duct',[(2.92,1.9),(3.08,2.05),(3.26,1.7),(3.3,.8),(3.12,-1.2),(3.02,-1.45),(2.94,-1.3),(2.88,.4),(2.92,1.9)],PLATE,axis='y',seg=48,loc=(x*PX,Y(PS),PZ),sharp=60))
+    R=[]
+    for i in range(16):
+        t=i/15;s=139+(PS-1.2-139)*t;r0=3.34;R.append([(x*(PX*(.93+.07*t))+(r0+.02)*cos(a_)*(1.0),Y(s),PZ+(r0*(.80+.20*t))*sin(a_)+1.7*(1-t)**1.6) for a_ in [pi*(-.06)+pi*1.12*q/28 for q in range(29)]])
+    v,f=loft(R,False,(0,0));static.append(obj('Shroud arch',v,f,PLATE,sharp=60));v,f=loft([[(p[0]*1+(x*PX-p[0])*.05,p[1],p[2]-.16) for p in r_] for r_ in R][::-1],False,(0,0));static.append(obj('Shroud under',v,f,DARK,sharp=60))
     for a in(pi/2,pi*7/6,pi*11/6):              # struts
         c,s_=cos(a),sin(a);q=[]
         for r in(.6,3.05):
@@ -254,13 +262,14 @@ for x in(-1,1):
     # retractable bow planes
     foil('BowPlane_'+('S' if x>0 else 'P'),0,x*6.2,3.9,3.2,.14,PLATE,sweep=.4,loc=(x*9.6,Y(24),2.2))
 # fins and rudders
-static.append(foil('Upper fin',1,11.6,14.5,6.6,.11,PLATE,span='z',sweep=6.9,loc=(0,Y(149.5),0)))
-static.append(foil('Lower fin',-.5,-8.3,12.5,6.4,.11,PLATE,span='z',sweep=5.1,loc=(0,Y(151.5),0)))
-foil('Rudder_Upper',0,8.6,4.1,3.5,.17,PLATE,span='z',loc=(0,Y(163.2),2.6))
-foil('Rudder_Lower',0,-6.6,4.1,3.5,.17,PLATE,span='z',loc=(0,Y(163.2),-1.3))
+static.append(foil('Upper fin',.6,12.5,5.6,4.9,.17,PLATE,span='z',sweep=.55,loc=(0,Y(154.2),0)))
+static.append(foil('Fin foot',.6,4.4,8.6,8.0,.13,PLATE,span='z',sweep=.1,loc=(0,Y(154.4),0)))
+static.append(foil('Lower fin',-.5,-8.0,7.4,5.4,.14,PLATE,span='z',sweep=1.4,loc=(0,Y(153.6),0)))
+foil('Rudder_Upper',0,7.95,4.7,4.4,.155,PLATE,span='z',loc=(0,Y(159.35),4.55))
+foil('Rudder_Lower',0,-5.4,3.9,3.4,.15,PLATE,span='z',loc=(0,Y(160.0),-2.4))
 # lights, bollards
-static+= [cyl('LightP',(-3.2,Y(100),16.0),.17,.3,LR,10),cyl('LightS',(3.2,Y(100),16.0),.17,.3,LG,10),cyl('LightT',(0,Y(156.5+6.9),11.55),.16,.35,LW,10),cyl('LightF',(0,Y(93.4),ST+.6),.16,.35,LW,10)]
-for s in(22,27,128,134):
+static+= [cyl('LightP',(-2.75,Y(98),16.9),.17,.3,LR,10),cyl('LightS',(2.75,Y(98),16.9),.17,.3,LG,10),cyl('LightT',(0,Y(158),12.6),.16,.35,LW,10),cyl('LightF',(0,Y(95.6),ST+.4),.16,.35,LW,10)]
+for s in(24,30,126,132):
     for x in(-4,4):static.append(cyl('Bollard',(x,Y(s),CZ-(.1 if s<100 else .35 if s<130 else .8)),.2,.6,STEEL,10))
 join('Superstructure',static)
 
@@ -280,7 +289,7 @@ for o in meshes:                                # soften + average per vertex so
     vi=np.empty(n,np.int32);o.data.loops.foreach_get('vertex_index',vi);nv=len(o.data.vertices)
     m=np.bincount(vi,c,nv)/np.maximum(np.bincount(vi,minlength=nv),1);m=np.clip(.25+.8*m,0,1)[vi].astype(np.float32)
     at.data.foreach_set('color',np.column_stack([m,m,m,np.ones_like(m)]).ravel())
-for m in(HULL,PLATE):                           # multiply AO into the Blender material as well
+for m in(HULL,PLATE,DECK):                           # multiply AO into the Blender material as well
     nt=m.node_tree;b=nt.nodes['Principled BSDF'];src=b.inputs['Base Color'].links[0].from_socket
     mx=nt.nodes.new('ShaderNodeMix');mx.data_type='RGBA';mx.blend_type='MULTIPLY';mx.inputs['Factor'].default_value=1
     ca=nt.nodes.new('ShaderNodeVertexColor');ca.layer_name='Col'
