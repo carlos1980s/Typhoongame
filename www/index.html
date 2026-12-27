@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Project 941 submarine simulator</title>
+<meta name="claude:search" content="A 3D submarine simulator game for phones: command a Typhoon-class (Project 941) submarine in the Arctic. Walk six compartments, run the reactor, sonar, torpedoes and ballistic missiles from working stations, dive, thread a trench, evade frigates and surface through pack ice. Realistic sea and ice with ivory instrument dials. Touch, mouse or keyboard.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#0b2a2e">
+<style>
+@font-face{font-family:XC;font-weight:700;src:url(fonts/sofia-sans-extra-condensed-latin-700-normal.woff2)}@font-face{font-family:XC;font-weight:800;src:url(fonts/sofia-sans-extra-condensed-latin-800-normal.woff2)}
+@font-face{font-family:SS;font-weight:400;src:url(fonts/sofia-sans-latin-400-normal.woff2)}@font-face{font-family:SS;font-weight:600;src:url(fonts/sofia-sans-latin-600-normal.woff2)}
+:root{color-scheme:dark;--ink:#10262a;--iv:#f0ead8;--en:#7fb5a8;--en2:#578d82;--red:#c9341f;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b2a2e;color:var(--iv);font:16px/1.4 SS,system-ui,sans-serif;overscroll-behavior:none;user-select:none;-webkit-user-select:none;touch-action:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0}
+button{font:700 18px/1 XC,sans-serif;color:var(--ink);background:var(--iv);border:0;border-radius:6px;min-height:46px;padding:0 14px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid #fff;outline-offset:2px}button:active{transform:translateY(1px)}
+[hidden]{display:none!important}
+#hud{position:fixed;inset:calc(var(--t) + 8px) calc(var(--r) + 10px) calc(var(--b) + 10px) calc(var(--l) + 10px);pointer-events:none}
+#hud>*{position:absolute}#hud button,#stick,#tel{pointer-events:auto}
+#comp{top:0;left:50%;transform:translateX(-50%);width:220px;height:36px}
+#obj{top:0;left:0;max-width:min(300px,calc(50% - 126px));text-shadow:0 1px 4px #001a;}
+#obj b{display:block;font:800 21px/1.05 XC;text-shadow:0 1px 5px #000a}#obj span{display:block;font-size:15px;line-height:1.3;margin-top:3px;text-shadow:0 1px 4px #000c}
+#rt{top:0;right:0;display:flex;gap:8px;align-items:flex-start}#son{width:112px;height:112px;border-radius:50%;display:block}
+.ic{width:46px;min-height:46px;padding:0;display:grid;place-items:center;background:var(--en);border-radius:50%}
+#stick{left:4px;bottom:0;width:132px;height:132px;border-radius:50%;background:radial-gradient(circle,#0b2a2e55 0 34%,#0b2a2e88);border:3px solid var(--en);touch-action:none}
+#stick i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#e8533c,#a32413);box-shadow:0 4px 10px #0008}
+#stick u{position:absolute;font:700 14px XC;text-decoration:none;color:var(--iv)}#stick u:nth-of-type(1){top:5px;left:0;right:0;text-align:center}#stick u:nth-of-type(2){bottom:5px;left:0;right:0;text-align:center}
+#stick.wk u{visibility:hidden}#bin{z-index:2}#bin.hi{bottom:112px!important}
+#tel{right:0;bottom:0;width:86px;height:188px;touch-action:none}
+#mid{left:50%;bottom:0;transform:translateX(-50%);display:flex;gap:10px;align-items:flex-end}.dial{width:104px;height:104px;display:block}
+#btn{bottom:112px;left:50%;transform:translateX(-50%);display:flex;gap:6px}#btn button{min-height:44px;padding:0 13px;background:var(--en)}#btn button.on{background:var(--red);color:#fff}#btn #bs{background:var(--iv)}#btn #bd{background:var(--iv)}
+#msg{left:50%;top:50px;transform:translateX(-50%);width:max-content;max-width:min(440px,92%);text-align:center;background:#0b2a2ed9;color:var(--iv);padding:8px 14px;border-radius:6px;font-weight:600;font-size:16px;opacity:0;transition:opacity .25s}#msg.on{opacity:1}#msg.bad{background:var(--red)}
+#det{text-shadow:0 1px 3px #001a,0 0 6px #001a;left:50%;top:46px;transform:translateX(-50%);width:220px;font:700 15px XC}#det p{margin:3px 0 0;height:8px;background:#0b2a2ecc;border-radius:4px;overflow:hidden}#det p i{display:block;height:100%;width:0;background:var(--red)}
+#mask{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 50%,transparent 0 min(44vw,44vh),#04100f min(45vw,45vh))}
+#mask svg{position:absolute;left:50%;top:50%;width:min(88vw,88vh);height:min(88vw,88vh);transform:translate(-50%,-50%)}
+.ov{position:fixed;inset:0;display:flex;flex-direction:column;padding:calc(var(--t) + 20px) calc(var(--r) + 22px) calc(var(--b) + 18px) calc(var(--l) + 22px);overflow-y:auto;touch-action:pan-y}
+#menu{background:linear-gradient(90deg,#0b2a2eeb 0,#0b2a2ea0 38%,#0b2a2e00 66%)}
+h1{font:800 clamp(52px,12vh,92px)/.88 XC;margin:0}#menu>p{margin:6px 0 14px;font-size:17px;max-width:20em}
+#ms{display:grid;gap:7px;width:min(350px,100%)}#ms button{display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;gap:2px 10px;padding:8px 14px;font-size:22px}#ms small{grid-column:1;font:400 14px/1.2 SS;color:#2f4a4c}#ms em{grid-row:1/3;grid-column:2;font:700 16px XC;color:var(--red)}
+#ms button:first-child{background:var(--red);color:#fff}#ms button:first-child small{color:#ffe2da}
+#opt{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px;width:min(350px,100%)}#opt button{flex:1 1 auto;background:var(--en);min-height:44px}
+#card{align-items:center;justify-content:center;background:#0b2a2eb8}#card>div{background:var(--iv);color:var(--ink);border-radius:10px;padding:20px 22px;width:min(440px,100%);margin:auto}#card h2{font:800 38px/.95 XC;margin:0 0 8px}#card p{margin:0 0 14px;white-space:pre-line}#card nav{display:flex;flex-wrap:wrap;gap:8px}#card button{flex:1 1 120px;background:var(--en)}#card button:first-child{background:var(--red);color:#fff}
+#insp{position:fixed;inset:0;pointer-events:none}#insp>*{position:absolute;pointer-events:auto}#fact{left:calc(var(--l) + 16px);bottom:calc(var(--b) + 74px);max-width:min(380px,calc(100% - 32px));background:#0b2a2ed9;border-radius:8px;padding:12px 16px}#fact b{font:800 26px/1 XC;display:block;margin-bottom:4px}
+#itab{left:0;right:0;bottom:calc(var(--b) + 14px);display:flex;gap:7px;overflow-x:auto;padding:0 16px;touch-action:pan-x}#itab button{flex:none;background:var(--en)}#itab button.on{background:var(--iv)}#itg{top:calc(var(--t) + 12px);right:calc(var(--r) + 14px);display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+#load{background:#0b2a2e;justify-content:flex-end;z-index:9}#load p{margin:8px 0}#bar{height:6px;background:#1c4a4d;border-radius:3px;max-width:400px}#bar i{display:block;height:100%;width:3%;background:var(--red);border-radius:3px;transition:width .3s}
+#tw{font-size:20px}#tw.on{background:var(--red);color:#fff}#ics{display:flex;flex-direction:column;gap:8px}#obj{background:linear-gradient(90deg,#0b2a2eb0,#0b2a2e66 80%,#0b2a2e00);padding:7px 14px 8px 10px;border-radius:6px;margin:-2px 0 0 -2px}
+.pop{left:50%;bottom:162px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:min(460px,96%);background:#0b2a2ee6;padding:9px;border-radius:9px;pointer-events:auto;z-index:3}.pop button{background:var(--iv);min-height:44px}
+#bin{bottom:4px;left:50%;transform:translateX(-50%);display:flex;gap:6px}#bin button{background:var(--en);white-space:nowrap}#bin #bu{background:var(--red);color:#fff}
+#pan{position:fixed;right:calc(var(--r) + 8px);top:calc(var(--t) + 8px);bottom:calc(var(--b) + 8px);width:min(400px,50vw);background:#a9c3b8;color:var(--ink);border-radius:10px;box-shadow:inset 0 0 0 2px #4d8177,0 8px 30px #0008;display:flex;flex-direction:column;z-index:4}#pan header{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 4px 14px}#pan h2{font:800 26px/1 XC;margin:0}#pan header button{background:var(--ink);color:var(--iv);min-height:44px}
+#pan>div{padding:2px 12px 12px;overflow-y:auto;touch-action:pan-y;display:flex;flex-direction:column;gap:8px;flex:1}#pan p{margin:0;font-size:15px;line-height:1.35}#pan nav{display:flex;flex-wrap:wrap;gap:6px}#pan nav button{flex:1 1 auto;padding:0 10px}#pan button.r{background:var(--red);color:#fff}#pan button.on{background:var(--ink);color:var(--iv)}#pan button:disabled{opacity:.5}
+.mt{display:grid;grid-template-columns:1fr auto;gap:3px 8px;font-size:15px}.mt b{font:700 19px/1 XC}.mt u{grid-column:1/3;height:12px;background:#10262a;border-radius:3px;padding:2px;display:block}.mt i{display:block;height:8px;background:#7dffc0;border-radius:2px}.mt.bad i{background:#ff6a4d}.mt.bad b{color:#a3200f}.sc{width:100%;display:block;border-radius:6px;border:3px solid var(--ink)}
+.ls{display:grid;gap:6px}.tb{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.tb button{white-space:pre-line;min-height:60px;line-height:1.1;background:#d5d2c0}.tb .ready{background:#1f8a56!important;color:#fff}.tb .loaded{background:#e0a94a}.tb .flooding{background:#5a9ac0}.tb .empty{background:#7d918a}
+.ck{display:flex;gap:6px}.ck span{flex:1;padding:6px 10px;border-radius:5px;background:#7d2a1c;color:#ffe2da;font:700 17px XC}.ck span.on{background:#1f7a4e;color:#eafff2}
+.ky{display:grid;grid-template-columns:1fr 1fr;gap:8px}.key{background:#22383a!important;color:var(--iv);padding:10px 6px;display:grid;justify-items:center;gap:6px;font-size:16px}.key i{width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#f1e2b0,#a97f2e);position:relative;transition:transform .35s}.key i::after{content:"";position:absolute;left:23px;top:6px;width:6px;height:40px;background:#3a2a0a;border-radius:3px}.key.on i{transform:rotate(90deg)}.key.on{background:var(--red)!important}
+.ml{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}.ml span{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:700 15px XC;background:#2c9a62;color:#fff}.ml .gone{background:#6f847c;color:#a9c3b8}.ml .armed{background:#e0a94a;color:var(--ink)}.ml .open{background:var(--red)}
+.dm{display:flex;justify-content:space-between;align-items:center;min-height:44px;text-align:left}.dm b{font:700 18px XC}.dm small{font:400 14px SS}.dm.bad{background:var(--red);color:#fff}#pan input[type=range]{width:100%;height:44px;margin:0;accent-color:#c9341f}#pan label{font-size:15px;margin-bottom:-8px}
+#cap{position:fixed;left:50%;bottom:12%;transform:translateX(-50%);font:800 30px/1 XC;text-shadow:0 2px 8px #000c;opacity:0;transition:opacity .6s;pointer-events:none;text-align:center;width:90%}#cap.on{opacity:1}
+.pn #obj{max-width:46%}.pn #comp,.pn #rt,.pn #det{display:none!important}.pn #mid{left:104px}
+@media(orientation:landscape){#ms{grid-template-columns:1fr 1fr;width:min(520px,62vw)}#ms small{font-size:13px}#opt{position:fixed;right:calc(var(--r) + 20px);bottom:calc(var(--b) + 16px);width:auto;margin:0}h1{font-size:clamp(44px,12vh,92px)}#menu>p{margin:4px 0 9px;max-width:none;font-size:16px}#menu{padding-top:calc(var(--t) + 12px)}}
+@media(orientation:portrait){#bin.hi{bottom:200px!important}#pan{left:8px;right:8px;width:auto;top:auto;height:56%}.pn #obj{max-width:none}.pop{bottom:252px}#bin{bottom:134px}#menu{background:linear-gradient(0deg,#0b2a2ef2 0,#0b2a2ecc 45%,#0b2a2e00 78%);justify-content:flex-end}h1{font-size:64px}#ms,#opt{width:100%}
+ #comp{left:0;transform:none;width:190px}#obj{top:44px;max-width:calc(100% - 130px)}#rt{flex-direction:column;align-items:flex-end}#msg{top:176px}#det{top:auto;bottom:268px}
+ #stick{width:118px;height:118px}#mid{flex-direction:column;gap:4px;left:calc(50% + 14px)}.dial{width:92px;height:92px}#tel{width:80px;height:188px}#btn{bottom:200px;width:100%;gap:5px}#btn button{flex:1 1 auto;padding:0 3px;font-size:16px}#itab button{font-size:17px}}
+@media(orientation:landscape) and (max-height:350px){.dial{width:86px;height:86px}#btn{bottom:92px}#tel{height:160px}h1{font-size:46px}#ms button{padding:5px 12px;font-size:20px}}
+@media(min-width:1000px) and (min-height:640px){.dial{width:132px;height:132px}#btn{bottom:144px}.pop{bottom:196px}#son{width:160px;height:160px}#stick{width:160px;height:160px}#tel{width:98px;height:216px}#comp{width:320px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head><body>
+<canvas id="c" tabindex="0" aria-label="3D view of the submarine"></canvas>
+<div id="mask" hidden><svg viewBox="-100 -100 200 200" fill="none" stroke="#0b1a18" stroke-width=".7"><path d="M-98 0H-6M6 0H98M0-98V-6M0 6V98"/><path id="tk"/></svg></div>
+<div id="hud" hidden><canvas id="comp"></canvas><div id="obj"><b id="ot"></b><span id="os"></span></div>
+<div id="rt"><canvas id="son" aria-label="Sonar"></canvas><div id="ics"><button class="ic" id="pause" aria-label="Pause"><svg width="18" height="18"><path d="M3 2h4v14H3zM11 2h4v14h-4z" fill="#10262a"/></svg></button><button class="ic" id="bv" aria-label="Change view"><svg width="24" height="24" fill="none" stroke="#10262a" stroke-width="2.2"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg></button><button class="ic" id="tw" aria-label="Time speed">1x</button></div></div>
+<div id="det" hidden>Detection<p><i id="deti"></i></p></div><div id="msg" role="status"></div>
+<div id="btn"><button id="bd">Dive</button><button id="bs">Surface</button><button id="bp">Sonar</button><button id="bo">Scope</button><button id="bw">Weapons</button><button id="bi">Inside</button></div>
+<div id="ws" class="pop" hidden><button id="w1">Torpedoes</button><button id="w2">Missiles</button><button id="w3">Damage control</button><button id="w4">Reactor</button></div>
+<div id="bin" hidden><button id="bu" hidden>Use</button><button id="bg">Go to</button><button id="bx">Outside</button></div><div id="go" class="pop" hidden></div>
+<div id="mid"><canvas class="dial" id="dd" aria-label="Depth gauge"></canvas><canvas class="dial" id="ds" aria-label="Speed gauge"></canvas></div>
+<div id="stick"><u>Rise</u><u>Dive</u><i id="kn"></i></div><canvas id="tel" aria-label="Engine telegraph"></canvas></div>
+<div id="cap"></div><section id="pan" hidden><header><h2></h2><button id="pc">Close</button></header><div></div></section>
+<div class="ov" id="menu" hidden><h1>Project 941</h1><p>Take command of a Typhoon, the largest submarine ever built.</p><div id="ms"></div><div id="opt"><button id="ex">Explore the sub</button><button id="tm"></button><button id="sn">Sound on</button></div></div>
+<div id="insp" hidden><div id="itg"><button id="ih">Open hatches</button><button id="im">Raise masts</button><button id="ix">Back</button></div><div id="fact"><b></b><span></span></div><div id="itab"></div></div>
+<div class="ov" id="card" hidden><div><h2></h2><p></p><nav></nav></div></div>
+<div class="ov" id="load"><h1>Project 941</h1><p id="lt">Filling the ballast tanks</p><div id="bar"><i></i></div></div>
+<script type="module" src="js/main.js"></script></body></html>
