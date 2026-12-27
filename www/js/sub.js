@@ -1,10 +1,11 @@
 // The Blender model with its moving parts, plus how 48,000 tonnes behaves
 import * as T from '../lib/three.module.min.js';
+export const b64=s=>{if(Uint8Array.fromBase64)return Uint8Array.fromBase64(s);const b=atob(s),n=b.length,a=new Uint8Array(n);for(let i=0;i<n;i++)a[i]=b.charCodeAt(i);return a};
 import{GLTFLoader}from'../lib/GLTFLoader.js';
 import{wet}from'./env.js';import{MeshoptDecoder}from'../lib/meshopt_decoder.module.js';
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const SURF=-3.6,SCOPE=-24.5,MAXU=13.4;
-export function loadB64(s){const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new Promise((r,j)=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(a.buffer,'',g=>r(g.scene),j))}
+export function loadB64(s){const a=b64(s);return new Promise((r,j)=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(a.buffer,'',g=>r(g.scene),j))}
 export class Sub{
  constructor(g){this.o=new T.Group();this.o.rotation.order='YXZ';this.o.add(g);this.g=g;this.p={};const seen=new Set();
   g.traverse(o=>{this.p[o.name]=o;if(o.isMesh){o.castShadow=o.receiveShadow=true;const m=o.material;if(!seen.has(m)){seen.add(m);if(m.map)m.map.anisotropy=8;if(!/Light/.test(m.name))wet(m);if(/Hull|Plating/.test(m.name))m.color.setScalar(1.7)}}});

@@ -1,5 +1,5 @@
 // The living crew: skinned sailors posed bone by bone, who work, walk, look at you, brace and run to damage
-import * as T from '../lib/three.module.min.js';import{GLTFLoader}from'../lib/GLTFLoader.js';import{MeshoptDecoder}from'../lib/meshopt_decoder.module.js';import{clone}from'../lib/SkeletonUtils.js';
+import{b64}from'./sub.js';import * as T from '../lib/three.module.min.js';import{GLTFLoader}from'../lib/GLTFLoader.js';import{MeshoptDecoder}from'../lib/meshopt_decoder.module.js';import{clone}from'../lib/SkeletonUtils.js';
 const V=(x,y,z)=>new T.Vector3(x,y,z),q1=new T.Quaternion(),q2=new T.Quaternion(),d0=V(0,0,0),dp=V(0,0,0);
 export const PEOPLE={orlov:['Orlov','First officer','B'],belov:['Belov','Sonar','C'],sidorov:['Sidorov','Chief engineer','D'],volkov:['Volkov','Weapons','A'],lapin:['Lapin','Radio','C'],greshko:['Greshko','Helmsman','A'],dunin:['Dunin','Planesman','A'],zorin:['Zorin','Navigator','D'],petrov:['Petrov','Torpedoman','D'],ilyin:['Ilyin','Reactor watch','C'],makarov:['Makarov','Turbine watch','A'],kuzmin:['Kuzmin','Cook','D']};
 // who stands where: room, x, y, yaw, stance
@@ -10,7 +10,7 @@ export class Crew{
  constructor(ins){this.ins=ins;this.m=[];this.t=0;this.alarm=0}
  async load(tex){const ld=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),B={},tl=new T.TextureLoader(),tx=async(n,s)=>{const t=await tl.loadAsync('tex/'+n+'.jpg');t.flipY=false;if(s)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;return t};
   const[fold,eye]=await Promise.all([tx('fold_normal'),tx('crew_eye',1)]);
-  await Promise.all(['A','B','C','D'].map(async n=>{const b=atob((await import(`../models/crew_${n}.js`)).default),a=new Uint8Array(b.length);for(let j=0;j<b.length;j++)a[j]=b.charCodeAt(j);const[g,sk]=await Promise.all([new Promise((r,j)=>ld.parse(a.buffer,'',r,j)),tx('crew_'+n,1)]);
+  await Promise.all(['A','B','C','D'].map(async n=>{const a=b64((await import(`../models/crew_${n}.js`)).default);const[g,sk]=await Promise.all([new Promise((r,j)=>ld.parse(a.buffer,'',r,j)),tx('crew_'+n,1)]);
    g.scene.traverse(o=>{if(!o.isMesh)return;const k=o.material.name,m=o.material;m.envMapIntensity=1.25;o.frustumCulled=false;if(k==='skin'){m.map=sk;m.roughness=.5;m.color.setScalar(1.12)}else if(k==='eye'){m.map=eye;m.roughness=.08}else if(k==='suit'||k==='capcloth'){m.normalMap=fold;m.normalScale=new T.Vector2(.75,.75);m.color.multiplyScalar(1.5)}
      if(m.metalness>.5)m.metalness=.8;this.ins.tintMat(m)});B[n]=g.scene}));
   for(const p of POST){const n=p[6]||PEOPLE[p[0]][2],o=clone(B[n]),bones={};o.traverse(q=>{if(q.isBone)bones[q.name]=q});const g=new T.Group();g.add(o);const c={id:p[0],who:PEOPLE[p[0].replace(/2$/,'')],room:p[1],x:p[2],y:p[3],yaw:p[4],hx:p[2],hy:p[3],hyaw:p[4],st:p[5],hst:p[5],g,o,b:bones,ph:Math.random()*9,sp:0,look:0,lookp:0,s:{}};

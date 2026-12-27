@@ -5,13 +5,13 @@ export class Systems{
  constructor(say,snd){this.say=say;this.snd=snd;this.reset()}
  reset(o={}){Object.assign(this,{rst:0,warm:0,pw:45,rods:45,temp:265,pump:0,auto:true,scram:0,air:100,light:'normal',scopeUp:false,flick:0,shake:0,cas:{},party:null,tea:0,decoys:8,stock:14,wp:null,noise:0,quiet:false,tgt:null,
   tubes:[...Array(6)].map((_,i)=>({st:i<4?'loaded':'empty',k:0})),mis:Array(20).fill('ready'),msl:{range:0,n:1,st:'idle',k:0,keys:[0,0]}},o)}
- get cap(){const q=this.cas.engine?.5:1;return (this.scram?.22:cl(.12+this.pw/88,.12,1))*q}
+ get cap(){const q=this.cas.engine?.5:1;return (this.scram?.22:cl(.12+this.pw/88,.12,1))*q*(this.cut?.8:1)}
  update(dt,sub){const th=Math.abs(sub.thr);
   if(this.auto&&!this.scram){this.rods=cl(12+th*84,12,96);if(this.quiet)this.rods=Math.min(this.rods,40);this.pump=this.pw>62?1:0}
   if(this.quiet)this.pump=0;
   const tg=this.scram?0:this.rods;this.pw+=cl(tg-this.pw,-dt*(this.scram?30:7),dt*5);
-  const eq=175+this.pw*(this.pump?1.42:2.05);this.temp+=(eq-this.temp)*dt*.09;
-  if(this.temp>335&&!this.scram&&!this.warm){this.warm=1;this.say('Reactor running hot. Start the fast pumps or lower power.',1);this.voice?.('hot');this.snd.alarm()}if(this.temp<318)this.warm=0;
+  const eq=175+this.pw*(this.pump?1.70:2.05);this.temp+=(eq-this.temp)*dt*.09;
+  if(this.temp>335&&!this.scram&&!this.warm){this.warm=1;this.say('Reactor too hot. Speed is cut until you ease off.',1);this.voice?.('hot');this.snd.alarm()}if(this.temp<318)this.warm=0;if(this.temp>335){if(!this.cut)this.voice?.('toohot');this.cut=1}else if(this.temp<326)this.cut=0;
   if(this.temp>358&&!this.scram){this.doScram();this.say('Reactor shut itself down. Too hot.',1)}
   if(this.scram>0&&this.rst){this.rst-=dt;if(this.rst<=0){this.rst=0;this.scram=0;this.rods=20;(this.voice?.('react'),this.say('Reactor critical. Power coming back.'))}}
   if(sub.blow===1)this.air=Math.max(0,this.air-dt*4.4);else if(sub.depth<4)this.air=Math.min(100,this.air+dt*3);

@@ -48,7 +48,7 @@ function noiseTex(){ // tileable: rg = slope, b = height
  const t=new T.DataTexture(d,N,N);t.wrapS=t.wrapT=T.RepeatWrapping;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t}
 U.uTex.value=noiseTex();
 {const w=c=>{const t=new T.DataTexture(new Uint8Array(c),1,1);t.needsUpdate=true;return t};U.uRock.value=w([120,118,110,255]);U.uRockN.value=w([128,128,255,255]);U.uSmoke.value=w([160,160,160,255])}
-export async function loadWorldTex(){const l=new T.TextureLoader(),g=async(n,s,rep=1)=>{const t=await l.loadAsync('tex/'+n+'.jpg');if(s)t.colorSpace=T.SRGBColorSpace;if(rep){t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4}return t};const[a,b,c]=await Promise.all([g('rock_color',1),g('rock_normal'),g('fx_smoke',0,0)]);U.uRock.value=a;U.uRockN.value=b;U.uSmoke.value=c}
+export async function loadWorldTex(){const l=new T.TextureLoader(),g=async(n,s,rep=1)=>{let t;for(let k=0;;k++)try{t=await l.loadAsync('tex/'+n+'.jpg'+(k?'?r='+k:''));break}catch(e){if(k>2)throw e;await new Promise(r=>setTimeout(r,500*(k+1)))}if(s)t.colorSpace=T.SRGBColorSpace;if(rep){t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4}return t};const[a,b,c]=await Promise.all([g('rock_color',1),g('rock_normal'),g('fx_smoke',0,0)]);U.uRock.value=a;U.uRockN.value=b;U.uSmoke.value=c}
 
 export function makeSky(){
  const m=new T.ShaderMaterial({uniforms:U,side:T.BackSide,depthWrite:false,depthTest:false,vertexShader:`varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}`,
