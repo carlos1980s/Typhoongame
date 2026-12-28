@@ -37,15 +37,31 @@ M=dict(cream=mat('cream',tex=P,nrm=PN,rough=.48),green=mat('green',(.74,.74,.66)
  hatch=mat('hatch',(.60,.58,.50),tex=P,nrm=PN,rough=.5),floorg=mat('floorg',(.58,.70,.66),tex='floor_color',nrm='floor_normal',rough=.45),rubber=mat('rubber',(.62,.26,.18),tex='floor_color',nrm='floor_normal',rough=.55),plank=mat('plank',(.62,.50,.42),tex='wood_color',rough=.4),carpet=mat('carpet',(.36,.05,.045),tex='cloth_color',nrm='cloth_normal',rough=.95),curtain=mat('curtain',(.12,.24,.21),tex='cloth_color',nrm='cloth_normal',rough=.95),
  lamp=mat('lamp',(1,.95,.84),emit=5),ember=mat('ember',(1,.42,.12),emit=3),core=mat('core',(.10,.55,1),emit=6),screen=mat('screen',(.01,.03,.028),rough=.12),alarm=mat('alarm',(.55,.03,.02),rough=.3))
 MI=list(M)
-ROOMS=dict(engine=(-46,-22,4.6,5.2),reactor=(-21,-9,4.4,3.1),control=(-8,8,4.6,3.1),missile=(9,41,4.5,5.2),crew=(42,58,4.3,2.95),torpedo=(59,75,4.3,4.2))
+ROOMS=dict(engine=(-46,-22,3.75,3.55),reactor=(-21,-9,3.25,2.62),control=(-8,8,3.05,2.60),missile=(9,41,3.45,2.85),crew=(42,58,3.45,2.48),torpedo=(59,75,3.60,3.20))
+# a submarine is tight: everything beside the aisle moves in by SQ metres, everything overhead is pressed under the lower ceiling
+SQ=dict(engine=.55,reactor=.85,missile=.62,crew=.85,torpedo=.62);ZQ=dict(engine=(2.95,5.0,3.38),reactor=(2.05,3.0,2.46),missile=(2.2,5.0,2.70),crew=(2.05,2.85,2.36),torpedo=(2.95,4.0,3.06));SHX=.95
+def sqx(room,x,y=99):
+    q=SQ.get(room,0)
+    if room=='crew' and q and y<49.9:q=1.18
+    if room=='reactor' and q and y<-14 and x>3:q=2.15
+    return x-math.copysign(q,x) if abs(x)>SHX else x
+def sqz(room,z):
+    if room not in ZQ:return z
+    a,o,n=ZQ[room];return a+(z-a)*(n-a)/(o-a) if z>a else z
+class sqoff:
+    def __enter__(s):s.a=dict(SQ);s.b=dict(ZQ);SQ.clear();ZQ.clear()
+    def __exit__(s,*_):SQ.update(s.a);ZQ.update(s.b)
 ORDER=['engine','reactor','control','missile','crew','torpedo']
 OBST={r:[] for r in ROOMS};DYN={r:[] for r in ROOMS};LIGHTS=[]
 def cell(i,j,w=1,h=1):return (i/4,1-(j+h)/4,(i+w)/4,1-j/4)       # atlas cell -> uv rect
 class B:
     """accumulates one mesh; T is the current local transform"""
-    def __init__(s,name,room,origin=(0,0,0)):s.n=name;s.room=room;s.v=[];s.f=[];s.m=[];s.uv=[];s.T=MX();s.o=V(origin)
+    def __init__(s,name,room,origin=(0,0,0)):s.n=name;s.room=room;s.v=[];s.f=[];s.m=[];s.uv=[];s.T=MX();s.o=V((sqx(room,origin[0],origin[1]),origin[1],origin[2]))
     def add(s,m,vs,fs,uvs=None,k=.5):
-        b=len(s.v);w=[s.T@V(p) for p in vs];s.v+=w
+        b=len(s.v);w=[s.T@V(p) for p in vs]
+        if s.room in SQ:
+            x0,x1=min(p.x for p in w),max(p.x for p in w);z0,z1=min(p.z for p in w),max(p.z for p in w);cx,cz=(x0+x1)/2,(z0+z1)/2;d_=V((sqx(s.room,cx,sum(p.y for p in w)/len(w))-cx,0,(sqz(s.room,cz)-cz) if z0>ZQ[s.room][0]-.02 else 0));w=[p+d_ for p in w]
+        s.v+=w
         for i,f in enumerate(fs):
             s.f.append([b+q for q in f]);s.m.append(MI.index(m))
             if uvs:s.uv.append([uvs[i][j] for j in range(len(f))])
@@ -152,16 +168,29 @@ def dyn(name,room,origin):return B(name,room,origin)
 def screen(name,room,T,c,r,u,w,h):
     b=B('Screen_'+name,room);b.T=T.copy();b.quad('screen',c,r,u,w,h);b.done()
 def area(loc,size,power,col=(1,.93,.80),rot=(0,0,0)):
-    l=bpy.data.lights.new('A','AREA');l.shape='RECTANGLE';l.size,l.size_y=size;l.energy=power*1.5;l.color=col;o=bpy.data.objects.new('A',l);o.location=loc;o.rotation_euler=rot;sc.collection.objects.link(o)
+    l=bpy.data.lights.new('A','AREA');l.shape='RECTANGLE';l.size,l.size_y=size;l.energy=power*1.5;l.color=col;o=bpy.data.objects.new('A',l);rm_=next((k for k,q in ROOMS.items() if q[0]<=loc[1]<=q[1]),'');o.location=(sqx(rm_,loc[0],loc[1]),loc[1],sqz(rm_,loc[2])-(.13 if sqz(rm_,loc[2])!=loc[2] else 0));o.rotation_euler=rot;sc.collection.objects.link(o)
 def rrect(w,z0,z1,r,n=9):
     p=[];w/=2
     for cx,cz,a0 in((w-r,z0+r,-pi/2),(w-r,z1-r,0),(-w+r,z1-r,pi/2),(-w+r,z0+r,pi)):p+=[(cx+r*cos(a0+pi/2*i/n),cz+r*sin(a0+pi/2*i/n)) for i in range(n+1)]
     return p
-DOOR=rrect(1.86,.20,2.06,.93)
+DOOR0=rrect(1.86,.20,2.06,.93);KD=.70;DZ=1.02;DM=lambda yy=0:MX.Translation((0,yy,DZ))@MX.Diagonal((KD,1,KD,1))@MX.Translation((0,-yy,-1.13));DOOR=[(x*KD,(z-1.13)*KD+DZ) for x,z in DOOR0]
 def section(hw,h,i=0):
     p=[(hw*.90-i,0)]
     for a in range(9):t=a/8;ang=-.45+t*(pi/2-.1+.45);p.append(((hw-i)*max(0,cos(ang))**.62 if a<8 else hw*.42,(h*.42)+(h*.58-i)*sin(ang) if ang>0 else h*.42+(h*.42)*sin(ang)/sin(.45)*.8))
     p.append((0,h-i));q=p[:-1]+[(0,h-i)]+[(-x,z) for x,z in p[:-1]][::-1];return q
+def dress(b,name,yy,sg):
+    """valves, risers, boxes and notices crowded round every hatch"""
+    q=random.Random(hash((name=='x',round(yy*10)))&0xffff);_,_,hw,h=ROOMS[name];Y=yy+sg*.05
+    for s_ in(-1,1):
+        for i in range(7):
+            x=s_*(.98+i*.17+q.uniform(-.03,.03));ztop=h*.42+(h*.58)*math.sqrt(max(0,1-(abs(x)/hw)**3));z0=q.choice((.05,.05,.9,1.3));r=q.choice((.022,.03,.036,.045))
+            if s_<0 and sg>0 and abs(x)<1.25:continue
+            if abs(x)>hw*.86:break
+            b.tube('white',[(x,Y+sg*.03,z0),(x,Y+sg*.03,ztop-.1)],r,8)
+            for z in(z0+.35,ztop-.45):b.lathe('blue',(x,Y+sg*.03,z),(0,0,1),[(r*1.12,-.05),(r*1.12,.05)],8)
+            if q.random()<.45:b.wheel((x,Y+sg*.16,q.uniform(.8,1.7)),(0,sg,0),.065,q.choice(('blue','red')))
+            elif q.random()<.6:z=q.uniform(1.0,1.75);b.box(q.choice(('orange','white','grey')),(x,Y+sg*.10,z),(.20,.12,.24),.02);b.quad('panel',(x,Y+sg*.163,z),(-sg,0,0),(0,0,1),.15,.15,cell(q.randrange(4),0))
+    for x in(-.62,.62):b.box('orange',(x,Y+sg*.05,DZ+KD*1.11+.12),(.26,.12,.17),.02);b.tube('white',[(x,Y+sg*.05,DZ+KD*1.11+.2),(x*1.1,Y+sg*.05,h-.12)],.016,6)
 def shell(b,name,fl='floor',wall='cream',low='green',rib=1.6):
     y0,y1,hw,h=ROOMS[name];S=section(hw,h);n=len(S);k=max(2,int((y1-y0)/1.6));vs=[];F=[];Fl=[]
     for i in range(k+1):vs+=[(x,y0+(y1-y0)*i/k,z) for x,z in S]
@@ -182,21 +211,22 @@ def shell(b,name,fl='floor',wall='cream',low='green',rib=1.6):
         if has:poly.append([V((x,z,0)) for x,z in DOOR])
         pts=[p for q in poly for p in q];tri=tessellate_polygon(poly);b.add(wall,[(p.x,yy,p.y) for p in pts],[t if sg<0 else t[::-1] for t in tri] if 1 else tri)
         if has:
-            m=len(DOOR);co=rrect(2.22,.02,2.24,1.11)
-            for a_,b_,d0,d1 in((DOOR,co,.14,.14),(co,co,.14,0)):
+            DR_=DOOR;O0=b.T;b.T=O0@DM(yy);m=len(DOOR0);co=rrect(2.22,.02,2.24,1.11)
+            for a_,b_,d0,d1 in((DOOR0,co,.14,.14),(co,co,.14,0)):
                 b.add('rim',[(x,yy+sg*d0,z) for x,z in a_]+[(x,yy+sg*d1,z) for x,z in b_],[(j,(j+1)%m,m+(j+1)%m,m+j) for j in range(m)])
-            half=yy-sg*.5;b.add('rim',[(x,yy+sg*.14,z) for x,z in DOOR]+[(x,half,z) for x,z in DOOR],[(j,(j+1)%m,m+(j+1)%m,m+j) for j in range(m)])
+            half=yy-sg*.5;b.add('rim',[(x,yy+sg*.14,z) for x,z in DOOR0]+[(x,half,z) for x,z in DOOR0],[(j,(j+1)%m,m+(j+1)%m,m+j) for j in range(m)])
             b.box('lino',(0,yy-sg*.25,.21),(.95,.5,.03),.005);b.box('rim',(0,yy+sg*.20,.10),(1.0,.20,.16),.02)
             for q in range(12):a_=2*pi*q/12+.26;b.box('rim',(cos(a_)*1.03,yy+sg*.18,1.13+sin(a_)*1.03),(.13,.09,.13),.02)
             if sg>0:                               # dished door swung right back: white inside, navy edge, black sector, handles
-                O=b.T;b.T=O@MX.Translation((-1.12,yy+.16,0))@MX.Rotation(math.radians(-80),4,'Z');c_=(-.98,.10,1.13)
+                O=b.T;b.T=O0@MX.Translation((-1.12*KD,yy+.16,DZ-1.13*KD))@MX.Rotation(math.radians(-80),4,'Z')@MX.Scale(KD,4);c_=(-.98,.10,1.13)
                 b.lathe('rim',c_,(0,-1,0),[(.98,-.04),(1.0,.0),(1.0,.07),(.93,.10)],40);b.lathe('white',c_,(0,-1,0),[(.93,.10),(.90,.06),(.55,-.02),(0,-.04)],40);b.lathe('white',c_,(0,1,0),[(.98,.04),(.80,.12),(.40,.19),(0,.21)],40)
                 w_=[(c_[0]+sin(t_)*r_,c_[1]-(.062 if r_>.8 else .012),c_[2]+cos(t_)*r_) for r_ in(.20,.88) for t_ in(.55,.85,1.15,1.45)];b.add('black',w_,[(k_,k_+1,k_+5,k_+4) for k_ in range(3)]+[(k_+4,k_+5,k_+1,k_) for k_ in range(3)])
                 b.tube('black',[(c_[0]-.42,c_[1]-.03,1.0),(c_[0]-.42,c_[1]-.13,1.0),(c_[0]-.42,c_[1]-.13,1.3),(c_[0]-.42,c_[1]-.03,1.3)],.022,8);b.tube('steel',[(c_[0]+.62,c_[1]-.03,.72),(c_[0]+.62,c_[1]-.16,.72),(c_[0]+.30,c_[1]-.16,.55)],.026,8);b.box('white',(c_[0]-.35,c_[1]-.04,1.62),(.36,.03,.28),.01)
                 for z in(.62,1.64):b.box('rim',(.02,.08,z),(.26,.08,.14),.02)
-                b.T=O;OBST[name].append((-1.50,-1.02,yy,yy+2.05))
+                b.T=O;OBST[name].append((-1.10,-.74,yy,yy+1.45))
+            b.T=O0;dress(b,name,yy,sg)
             u=cell(0,3);i={'engine':5,'reactor':4,'control':0,'missile':1,'crew':2,'torpedo':3}[ORDER[nm]];H=(u[3]-u[1])/12
-            b.quad('panel',(0,yy+sg*.02,2.46),(-sg,0,0),(0,0,1),1.5,.125,(u[0],u[3]-H*(i+1),u[2],u[3]-H*i))
+            b.quad('panel',(0,yy+sg*.02,min(DZ+1.11*KD+.16,h-.17)),(-sg,0,0),(0,0,1),1.2,.10,(u[0],u[3]-H*(i+1),u[2],u[3]-H*i))
 def tubes(b,name,pos,rot=0,pw=60,L=1.3):
     for x,y,z in pos:
         b.box('white',(x,y,z+.05),(.30,L+.1,.08),.02)
@@ -341,6 +371,7 @@ for i in range(5):b.lathe('white',(3.1+.12*(i%2),48.55+i*.13,.96),(0,0,1),[(.03,
 OBST[R_].append((2.75,4.3,47.2,49.4))
 px,py=-2.6,53.2                                                        # plunge pool
 for m,c,z in(('tile',(px-1.2,py,.40),(.16,5.2,.80)),('tile',(px+1.2,py,.40),(.16,5.2,.80)),('tile',(px,py-2.55,.40),(2.4,.16,.80)),('tile',(px,py+2.55,.40),(2.4,.16,.80))):b.box(m,c,z,.02)
+with sqoff():b.box('hatch',(0,46.2,2.425),(1.3,8.0,.03),.006)
 w=dyn('Pool',R_,(px,py,.62));w.quad('water',(px,py,.62),(1,0,0),(0,1,0),2.3,5.0);w.done();b.box('white',(px,py,.83),(2.62,.0,.0),0)
 for m,c,z in((0,(px-1.2,py,.82),(.26,5.3,.05)),(0,(px+1.2,py,.82),(.26,5.3,.05)),(0,(px,py-2.55,.82),(2.2,.26,.05)),(0,(px,py+2.55,.82),(2.2,.26,.05))):b.box('wood',c,z,.015)
 for d in(-.22,.22):b.tube('steel',[(px+1.40,py+1.2+d,.0),(px+1.40,py+1.2+d,1.35),(px+1.2,py+1.2+d,1.5),(px+1.0,py+1.2+d,1.35),(px+1.0,py+1.2+d,.5)],.022,8)
@@ -411,8 +442,12 @@ for i in range(-3,4):
 rd.done();area((cx,cy,.35),(1.2,1.2),120,(.12,.55,1),(pi,0,0))
 for a in range(10):q=a*pi/5;b.cyl('yellow',(cx+cos(q)*1.5,cy+sin(q)*1.5,0),(cx+cos(q)*1.5,cy+sin(q)*1.5,1.05),.020,8)
 for z_ in(.55,1.05):b.ring('yellow',(cx,cy,z_),(0,0,1),1.5,.020,44,6)
-OBST[R_].append((.75,4.4,-13.8,-9.0))
-b.cab((-2.0,-9.04,0),0,1.4,2.1,.35,cell(1,0),t=.2);OBST[R_].append((-2.8,-1.2,-9.5,-9));b.done()
+OBST[R_].append((.75,4.4,-13.8,-10.55))
+b.cab((-2.0,-9.04,0),0,1.4,2.1,.35,cell(1,0),t=.2);OBST[R_].append((-2.8,-1.2,-9.5,-9))
+with sqoff():                                                         # switchgear fills the hull behind the cabinets
+    b.box('grey',(2.72,-17.4,1.12),(1.0,5.6,2.22),.02);[b.box('white',(1.9+q*.25,-17.4,2.32),(.12,5.8,.10),.02) for q in range(4)]
+    for q in range(6):b.tube('white',[(1.95+q*.16,-14.5+.05*q,.05),(1.95+q*.16,-14.5+.05*q,2.4)],.035,8);b.lathe('blue',(1.95+q*.16,-14.5+.05*q,1.5),(0,0,1),[(.039,-.05),(.039,.05)],8)
+b.done()
 # ================================================================ engine room
 R_='engine';b=B('Room_engine',R_);shell(b,R_,fl='tread',low='cream');tubes(b,R_,[(0,y,4.75) for y in range(-44,-22,4)],pw=100,L=1.8);tubes(b,R_,[(x,y,3.4) for x in(-4.0,4.0) for y in(-42,-36,-30,-25)],pw=22,L=.9)
 for s in(-1,1):
@@ -470,7 +505,10 @@ def clutter(room,xs,seed):
     for s in(-1,1):cables(b,y0+.1,y1-.1,s*hw*.80,h*.76,5,w=.045)
     b.done()
 for i_,r_ in enumerate(ROOMS):
-    if r_ not in('missile','control'):clutter(r_,None,i_+11)
+    if r_ not in('missile','control'):
+        OB_=OBST[r_];OBST[r_]=[(sqx(r_,o[0],(o[2]+o[3])/2) if (o[0]>=0 or o[1]<=0) and abs(o[0]+1.10)>1e-6 else o[0],sqx(r_,o[1],(o[2]+o[3])/2) if o[0]>=0 or o[1]<=0 else o[1],o[2],o[3]) for o in OB_];nq=len(OB_);NEW_=OBST[r_]
+        with sqoff():clutter(r_,None,i_+11)
+        OBST[r_]=OB_;EXTRA=globals().setdefault('EXTRA',{});EXTRA[r_]=NEW_[nq:]
 # ================================================================ export and bake
 tris={}
 for r,os_ in DYN.items():
@@ -480,9 +518,22 @@ for r,os_ in DYN.items():
         mp={k:i for i,k in enumerate(u)};ix=[mp[p.material_index] for p in o.data.polygons];ms=[o.data.materials[i] for i in u];o.data.materials.clear();[o.data.materials.append(m) for m in ms];o.data.polygons.foreach_set('material_index',ix);o.data.calc_loop_triangles();t+=len(o.data.loop_triangles)
     tris[r]=(t,len(os_))
 print('TRIS',tris)
-ST=dict(helm=dict(room='control',use=(-1.35,4.45),eye=(-2.72,4.6,1.60),at=(-2.5,7,1.08)),dive=dict(room='control',use=(1.35,4.45),eye=(2.35,4.35,1.65),at=(2.35,7,1.0)),sonar=dict(room='control',use=(-1.95,1.7),eye=(-2.25,1.75,1.55),at=(-4.2,1.95,1.12)),weapons=dict(room='control',use=(1.95,1.7),eye=(2.25,1.65,1.55),at=(4.2,1.45,1.12)),
- missiles=dict(room='control',use=(1.95,-3.9),eye=(2.2,-4.15,1.55),at=(4.2,-4.4,1.10)),nav=dict(room='control',use=(-1.2,-3.2),eye=(-1.2,-3.3,2.1),at=(-2.6,-3.75,.8)),scope=dict(room='control',use=(0,-.95),eye=(0,-.75,1.6),at=(0,2,1.55)),
+for r_ in SQ:
+    for i,o in enumerate(OBST[r_]):
+        if abs(o[0]+1.10)<1e-6:continue
+        if o[0]>=0 or o[1]<=0:
+            f_=lambda x:x if abs(x)<.95 or r_=='reactor' and x==.75 else sqx(r_,x,(o[2]+o[3])/2)
+            if r_=='reactor' and o[0]==.75:o=(-.06,o[1],o[2],o[3]);f_=lambda x:sqx(r_,x)
+            OBST[r_][i]=(f_(o[0]),f_(o[1]),o[2],o[3])
+for r_,l_ in EXTRA.items():OBST[r_]+=l_
+ST=dict(helm=dict(room='control',use=(-.62,4.25),eye=(-1.88,4.62,1.52),at=(-1.88,7,1.02)),dive=dict(room='control',use=(.62,4.25),eye=(1.88,4.55,1.55),at=(1.88,7,1.0)),sonar=dict(room='control',use=(-.62,1.7),eye=(-.92,1.75,1.52),at=(-2.85,1.95,1.10)),weapons=dict(room='control',use=(.62,1.7),eye=(.92,1.65,1.52),at=(2.85,1.45,1.10)),
+ missiles=dict(room='control',use=(.55,-3.9),eye=(.87,-4.15,1.52),at=(2.85,-4.4,1.08)),nav=dict(room='control',use=(-.42,-3.2),eye=(-.62,-3.3,1.98),at=(-2.0,-3.75,.8)),scope=dict(room='control',use=(0,.85),eye=(0,-.62,1.6),at=(0,2,1.55)),
  reactor=dict(room='reactor',use=(-1.35,-15.2),eye=(-1.35,-15.2,1.72),at=(-4,-15.2,1.45)),engine=dict(room='engine',use=(0,-34),eye=(.6,-31.0,1.75),at=(-1.8,-34.5,1.45)),tubes=dict(room='missile',use=(0,24),eye=(.5,14,1.75),at=(-.3,30,1.9)),torpedo=dict(room='torpedo',use=(-1.6,72.2),eye=(-.2,69.6,1.75),at=(0,75,1.6)),samovar=dict(room='crew',use=(2.2,48.0),eye=(2.1,47.6,1.55),at=(3.5,48.1,1.1)),pool=dict(room='crew',use=(-.7,53),eye=(.2,50.6,1.75),at=(-2.6,54.2,.6)))
+for k_,d in ST.items():
+    if d['room'] in SQ:
+        g_=lambda p:(math.copysign(max(abs(p[0])-(1.18 if d['room']=='crew' and p[1]<49.9 else SQ[d['room']]),.15),p[0]) if abs(p[0])>.9 else p[0],*p[1:]);d['use']=g_(d['use']);d['eye']=g_(d['eye']);d['at']=g_(d['at'])
+ST['pool']['use']=(.17,53)
+ST['engine'].update(eye=(.05,-30.4,1.66),at=(-.55,-36,1.30))
 json.dump(dict(rooms=ROOMS,order=ORDER,obst=OBST,stations=ST),open(OUT+'/interior.json','w'))
 if CLAY:exec(open(HERE+'/views.py').read());sys.exit()
 bpy.ops.preferences.addon_enable(module='cycles');sc.render.engine='CYCLES';sc.cycles.device='CPU';sc.cycles.samples=SPP;sc.cycles.max_bounces=5;sc.cycles.diffuse_bounces=4;sc.cycles.sample_clamp_indirect=4

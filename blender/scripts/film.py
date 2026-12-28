@@ -21,8 +21,8 @@ if SHOT=='int':
             up=(o.matrix_world.to_3x3()@V((0,0,-1))).z
             if up>.5:o.data.energy*=.25
             elif o.matrix_world.translation.y<2 and o.data.size>.5:o.data.energy*=.55
-    k_=bpy.data.lights.new('key','AREA');k_.energy=17;k_.size=.5;k_.color=(1,.86,.68);ko=bpy.data.objects.new('key',k_);sc.collection.objects.link(ko);ko.location=(-1.9,6.15,2.05);ko.rotation_euler=(V((-1.6,5.1,1.25))-ko.location).to_track_quat('-Z','Y').to_euler()
-    k2=bpy.data.lights.new('rim','AREA');k2.energy=9;k2.size=.4;k2.color=(.62,.85,1);kr=bpy.data.objects.new('rim',k2);sc.collection.objects.link(kr);kr.location=(-.7,4.1,2.2);kr.rotation_euler=(V((-1.6,5.05,1.4))-kr.location).to_track_quat('-Z','Y').to_euler()
+    k_=bpy.data.lights.new('key','AREA');k_.energy=17;k_.size=.5;k_.color=(1,.86,.68);ko=bpy.data.objects.new('key',k_);sc.collection.objects.link(ko);ko.location=(-1.65,6.10,1.93);ko.rotation_euler=(V((-1.35,5.1,1.25))-ko.location).to_track_quat('-Z','Y').to_euler()
+    k2=bpy.data.lights.new('rim','AREA');k2.energy=9;k2.size=.4;k2.color=(.62,.85,1);kr=bpy.data.objects.new('rim',k2);sc.collection.objects.link(kr);kr.location=(-.5,4.2,2.0);kr.rotation_euler=(V((-1.35,5.05,1.4))-kr.location).to_track_quat('-Z','Y').to_euler()
     n=bpy.data.materials['props'].node_tree;v_=n.nodes.new('ShaderNodeVertexColor');v_.layer_name='Col';n.links.new(v_.outputs[0],n.nodes['Principled BSDF'].inputs['Base Color'])
     wn.nodes['Background'].inputs[0].default_value=(.01,.011,.012,1)
     # pictures on the displays, painted here
@@ -43,14 +43,14 @@ if SHOT=='int':
     def bars(i):
         for k in range(8):h=60+(k*53)%170;cv2.rectangle(i,(40+k*56,330),(76+k*56,330-h),C_,-1)
         cv2.putText(i,'TRIM',(40,60),0,1.2,A,3,cv2.LINE_AA)
-    for s_,f_ in(('helm1',horizon),('helm2',depth),('helm3',bars),('dive1',bars),('dive2',depth),('dive3',horizon),('wep1',bars),('wep2',depth),('wep3',horizon),('nav',depth)):scr(s_,f_)
+    for s_,f_ in(('helm2',horizon),('helm3',depth),('dive1',bars),('dive2',depth),('dive3',horizon),('wep1',bars),('wep2',depth),('wep3',horizon),('nav',depth)):scr(s_,f_)
     def man(k,x,y,yaw):
         with bpy.data.libraries.load(OUT+f'/man_{k}.blend') as (fr,to):to.objects=list(fr.objects)
         R=[o for o in to.objects if o and o.type=='ARMATURE'][0]
         for o in to.objects:
             if o:sc.collection.objects.link(o)
         R.location=(x,y,0);R.rotation_euler=(0,0,yaw);return R
-    M1=man('A',-1.65,5.0,math.pi);M2=man('C',2.35,5.0,math.pi);REST={}
+    M1=man('A',-1.40,5.0,math.pi);M2=man('C',1.90,5.0,math.pi);REST={}
     def pose(R,t,hands,look_,lean=.10,seat=.60):
         pb=R.pose.bones
         for p in pb:p.rotation_mode='QUATERNION';p.matrix_basis=MX()
@@ -69,10 +69,10 @@ if SHOT=='int':
     Y=bpy.data.objects['Yoke_1'];Y0=Y.location.copy();c.dof.use_dof=True;c.dof.aperture_fstop=2.0
     def frame(f):
         t=f/FPS;p=sm(t,.5,1.7);dy=.085*p;w=-.06*math.sin(t*1.3);Y.location=Y0+V((0,dy,-.012*p));Y.rotation_euler=(0,w,0);y=5.47+dy;br=.004*math.sin(t*1.9)
-        g=lambda sx:V((-1.65+sx*.190*math.cos(w),y-.095,1.045+sx*.19*-math.sin(w)-.012*p))
+        g=lambda sx:V((-1.40+sx*.190*math.cos(w),y-.095,1.045+sx*.19*-math.sin(w)-.012*p))
         pose(M1,t,dict(l=g(-1),r=g(1)),(.10*sm(t,1.4,2.2)-.04,.02+.10*sm(t,0,.6)-.05*p),.10+.07*p+br);z=.80
-        pose(M2,t,dict(l=(2.18,5.60+.01*math.sin(t*3),.84+.012*max(0,math.sin(t*6))),r=(2.52,5.62,.84)),(.1,.16),.12+br)
-        k=t/2.8;look(V((-2.62+.16*k,5.37-.03*k,1.31+.03*k))+shake(t,.0022),V((-1.42,5.06,1.17))+shake(t+9,.002),0,27);c.dof.focus_distance=(cam.location-(M1.matrix_world@M1.pose.bones['head'].head)).length-.06
+        pose(M2,t,dict(l=(1.73,5.60+.01*math.sin(t*3),.84+.012*max(0,math.sin(t*6))),r=(2.07,5.62,.84)),(.1,.16),.12+br)
+        k=t/2.8;look(V((-2.33+.14*k,5.36-.03*k,1.33+.02*k))+shake(t,.0022),V((-1.17,5.06,1.19))+shake(t+9,.002),0,27);c.dof.focus_distance=(cam.location-(M1.matrix_world@M1.pose.bones['head'].head)).length-.06
 else:
     for o in list(bpy.data.objects):
         if o.type=='LIGHT' or (o.type=='MESH' and o.parent is None and 'yph' not in o.name and o.dimensions.x>400):bpy.data.objects.remove(o)
