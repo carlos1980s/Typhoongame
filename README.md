@@ -41,6 +41,8 @@ Shape, colours, hatches, consoles and uniforms follow published photographs of T
 ## Third-party parts
 - three.js and meshoptimizer: MIT licence. Capacitor: MIT licence. Sofia Sans fonts: SIL Open Font License.
 - Crew bodies start from the MakeHuman base mesh and rig: CC0.
+- Crew skin textures, hair, eyebrows and eyelashes: MakeHuman system assets (CC0), taken from the CC0 asset set in github.com/abdulrehman043/humanforge. The coveralls are our own, draped with Blender's cloth simulation (`blender/scripts/cloth.py`).
+- Dive scene (`www/film/dive.mp4`): our own models, rendered with Blender Cycles (`blender/scripts/film.py`).
 - Smoke, fire and rock textures come from the BabylonJS Assets library: CC BY 4.0, https://github.com/BabylonJS/Assets. The rock colour was changed.
 - Crew voices were made offline with Kokoro through sherpa-onnx: Apache 2.0.
 - Sound effects, models, other textures and code were made for this project.

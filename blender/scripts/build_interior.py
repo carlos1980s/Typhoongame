@@ -6,7 +6,7 @@ from mathutils import Vector as V,Matrix as MX
 from mathutils.geometry import tessellate_polygon
 HERE=os.path.dirname(os.path.abspath(__file__));OUT=os.path.join(HERE,'..','out');random.seed(4)
 bpy.ops.wm.read_factory_settings(use_empty=True);sc=bpy.context.scene
-RES=int(os.environ.get('LM',1024));SPP=int(os.environ.get('SPP',48))
+RES=int(os.environ.get('LM',1024));CLAY=os.environ.get('CLAY');SPP=int(os.environ.get('SPP',48))
 def img(n,data=False):
     i=bpy.data.images.load(f'{HERE}/tex/{n}.jpg')
     if data:i.colorspace_settings.name='Non-Color'
@@ -261,47 +261,7 @@ def man(room,c,yaw,pose='sit',cap=1,turn=0):
     b.v=[p for p in b.v];r=b.done(181 if 0 else 75);return r
 
 # ================================================================ control room
-b=B('Room_control','control');shell(b,'control',fl='lino',low='cream');R_='control'
-[area((x,y,2.62),(1.0,.36),44) for x in(-1.35,1.35) for y in(-5.0,-1.0,3.0,7.0)];[area((x,y,2.50),(.5,.3),13) for x in(-2.9,2.9) for y in(-6.0,-3.2,1.7,5.6)]
-for x in(-3.05,3.05):cables(b,-7.9,7.9,x,2.62,6)
-b.pipe('blue',[(-1.0,-7.9,2.80),(-1.0,7.9,2.80)],.055);b.pipe('cream',[(1.0,-7.9,2.78),(1.0,7.9,2.78)],.075);b.pipe('red',[(.75,-7.9,2.86),(.75,7.9,2.86)],.035);b.pipe('copper',[(-1.22,-7.9,2.83),(-1.22,2.2,2.83),(-3.9,2.2,2.55)],.03)
-desk(b,R_,(-2.35,5.7,0),0,2.9,cell(0,2),('helm1','helm2','helm3'));b.seat((-1.6,5.1,0),0);b.seat((-3.05,5.1,0),0)
-desk(b,R_,(2.35,5.7,0),0,2.9,cell(1,2),('dive1','dive2','dive3'));b.seat((2.35,5.1,0),0)
-for x in(-3.5,3.5):b.cab((x,7.95,0),0,1.5,2.2,.35,cell(3 if x>0 else 2,1),t=.15)
-desk(b,R_,(-3.25,1.7,0),pi/2,3.4,cell(2,2),('son1','son2','son3'));b.seat((-2.65,.9,0),pi/2);b.seat((-2.65,2.5,0),pi/2)
-desk(b,R_,(3.25,1.7,0),-pi/2,3.4,cell(0,2),('wep1','wep2','wep3'));b.seat((2.65,2.4,0),-pi/2);b.seat((2.65,.95,0),-pi/2)
-desk(b,R_,(3.25,-3.9,0),-pi/2,3.4,cell(1,2),('msl1','msl2','msl3'));b.seat((2.65,-3.2,0),-pi/2)
-b.box('red',(2.98,-5.15,1.02),(.16,.22,.26),.02);b.box('red',(2.98,-2.65,1.02),(.16,.22,.26),.02)
-b.box('wood',(-2.35,-3.6,.88),(1.5,2.4,.08),.02);b.box('dkgreen',(-2.35,-3.6,.44),(1.2,2.1,.84),.03);screen('nav',R_,MX(),(-2.35,-3.6,.926),(0,-1,0),(1,0,0),2.2,1.3)
-b.tube('steel',[(-2.35,-3.6,2.9),(-2.35,-3.6,2.0)],.02);b.lathe('dkgreen',(-2.35,-3.6,1.86),(0,0,1),[(.26,0),(.27,.02),(.10,.16),(.04,.20)],20);b.lathe('lamp',(-2.35,-3.6,1.875),(0,0,1),[(.12,0),(.06,.04)],14);area((-2.35,-3.6,1.84),(.3,.3),26,(1,.85,.6))
-b.box('white',(-2.0,-4.3,.945),(.42,.30,.012),.003);b.cyl('brass',(-2.0,-3.0,.94),(-1.9,-2.8,.94),.008,6)
-for i in range(3):b.cab((-4.35,-7.2+i*1.12+.0,0),pi/2,1.05,2.1,.42,cell(i,0),t=.2)
-for i in range(1):b.cab((4.35,-7.2,0),-pi/2,1.05,2.1,.42,cell(2,1),t=.2)
-for s in(-1,1):b.cab((s*2.0,-7.96,0),pi,1.3,2.1,.32,cell(0 if s<0 else 3,0),t=.18)
-b.lathe('steel',(0,0,0),(0,0,1),[(.55,0),(.55,.05),(.42,.07),(.42,.07)],28);b.ring('yellow',(0,0,.055),(0,0,1),.55,.02,32)
-b.lathe('steel',(0,0,2.55),(0,0,1),[(.34,.6),(.34,.1),(.27,0),(.22,.02)],24);b.ring('red',(0,0,2.42),(0,0,1),.36,.018,24)
-for a in range(3):b.cyl('steel',(cos(a*2.1)*.30,sin(a*2.1)*.30,2.42),(cos(a*2.1)*.30,sin(a*2.1)*.30,2.62),.012,6)
-for y in range(-7,8,2):
-    for x in(-1.35,1.35):b.box('white',(x,y,2.735),(1.55,1.92,.03),.008)
-for y in(-5.0,-1.0,3.0,7.0):
-    for x in(-1.35,1.35):b.box('white',(x,y,2.70),(1.10,.42,.05),.015);b.box('lamp',(x,y,2.668),(1.0,.32,.02),.006)
-for y in(-3.0,1.0,5.0):
-    for x in(-.75,1.95):b.box('red',(x,y,2.66),(.30,.20,.11),.02);b.tube('black',[(x-.08,y,2.60),(x-.08,y,2.57),(x+.08,y,2.57),(x+.08,y,2.60)],.010,5)
-b.lathe('steel',(.95,-.55,0),(0,0,1),[(.17,0),(.17,2.72)],28);b.lathe('black',(.95,-.55,0),(0,0,1),[(.24,0),(.24,.06),(.18,.08)],28);OBST['control'].append((.72,1.18,-.80,-.30))
-for x,y,yw in((-3.5,-6.9,0),(3.75,-6.0,0)):pass
-p=dyn('Periscope',R_,(0,0,0));p.lathe('steel',(0,0,.08),(0,0,1),[(.13,0),(.13,3.6)],20);p.box('grey',(0,-.04,1.52),(.32,.34,.46),.05);p.box('black',(0,-.25,1.58),(.22,.10,.12),.03)
-for x in(-.055,.055):p.lathe('black',(x,-.27,1.58),(0,-1,0),[(.034,0),(.040,.07),(.030,.072)],12)
-for s in(-1,1):p.cyl('steel',(s*.14,-.02,1.40),(s*.44,-.02,1.40),.018,8);p.cyl('black',(s*.28,-.02,1.40),(s*.46,-.02,1.40),.027,8)
-p.gauge((0,-.215,1.36),(0,-1,0),.045,3);p.done();OBST[R_]+=[(-.5,.5,-.5,.5),(-4.6,-.85,4.65,8),(.85,4.6,4.65,8),(-4.6,-2.3,-.2,3.6),(2.3,4.6,-.2,3.6),(2.3,4.6,-5.8,-2.0),(-3.2,-1.5,-4.9,-2.3),(-4.6,-3.8,-8,-4),(3.8,4.6,-8,-6),(-2.7,-1.3,-8,-7.5),(1.3,2.7,-8,-7.5)]
-for s,(x,nm) in {'P':(-1.6,'1'),'S':(-3.05,'2')}.items():
-    y=dyn('Yoke_'+nm,R_,(x,5.58,.80));y.cyl('steel',(x,5.72,.78),(x,5.50,.98),.024,8);T=MX.Translation((x,5.48,1.0));y.T=T
-    y.tube('black',[(-.17,0,.13),(-.19,0,.02),(-.12,0,-.06),(0,0,-.04),(.12,0,-.06),(.19,0,.02),(.17,0,.13)],.017,8);y.box('dkgreen',(0,.0,-.02),(.09,.05,.09),.015);y.done()
-tl=dyn('Telegraph',R_,(-.98,5.62,.98));tl.T=MX.Translation((-.98,5.62,0));tl.lathe('brass',(-.05,0,.98),(1,0,0),[(.16,0),(.16,.10)],28);tl.box('red',(.0,0,1.20),(.045,.05,.26),.012);tl.lathe('brass',(0,0,1.33),(0,0,1),[(.02,0),(.036,.02),(.036,.05),(.015,.07)],10);tl.done();b.box('dkgreen',(-.98,5.62,.45),(.26,.34,.9),.03)
-u=cell(0,3);H=(u[3]-u[1])/12
-for i,c,rt in((6,(-3.70,1.7,1.72),(0,1,0)),(8,(3.70,1.7,1.72),(0,-1,0)),(9,(3.70,-3.9,1.72),(0,-1,0)),(7,(-2.35,6.0,1.72),(1,0,0)),(10,(-3.95,-3.5,2.25),(0,1,0))):b.quad('panel',c,rt,(0,0,1),1.3,.108,(u[0],u[3]-H*(i+1),u[2],u[3]-H*i))
-b.lathe('brass',(0,7.9,2.62),(0,-1,0),[(.17,0),(.17,.05),(.15,.05)],24);b.gauge((0,7.86,2.62),(0,-1,0),.14,2)
-for y,x in((-6.3,4.0),(7.0,-4.1)):b.lathe('red',(x*.0+ (4.0 if x>0 else -4.15),-6.0 if x>0 else 4.3,.15),(0,0,1),[(.075,0),(.075,.42),(.03,.5),(.03,.56)],12)
-b.done()
+exec(open(HERE+'/control.py').read())
 # ================================================================ missile compartment
 R_='missile';b=B('Room_missile',R_);shell(b,R_,fl='lino',low='cream');tubes(b,R_,[(0,y,4.78) for y in range(11,41,4)],pw=95,L=1.8);tubes(b,R_,[(x,y,2.75) for x in(-1.35,1.35) for y in(13.7,19.9,26.1,32.3,38.5)],pw=20,L=.9)
 nc=cell(1,3)
@@ -510,7 +470,7 @@ def clutter(room,xs,seed):
     for s in(-1,1):cables(b,y0+.1,y1-.1,s*hw*.80,h*.76,5,w=.045)
     b.done()
 for i_,r_ in enumerate(ROOMS):
-    if r_!='missile':clutter(r_,None,i_+11)
+    if r_ not in('missile','control'):clutter(r_,None,i_+11)
 # ================================================================ export and bake
 tris={}
 for r,os_ in DYN.items():
@@ -524,6 +484,7 @@ ST=dict(helm=dict(room='control',use=(-1.35,4.45),eye=(-2.72,4.6,1.60),at=(-2.5,
  missiles=dict(room='control',use=(1.95,-3.9),eye=(2.2,-4.15,1.55),at=(4.2,-4.4,1.10)),nav=dict(room='control',use=(-1.2,-3.2),eye=(-1.2,-3.3,2.1),at=(-2.6,-3.75,.8)),scope=dict(room='control',use=(0,-.95),eye=(0,-.75,1.6),at=(0,2,1.55)),
  reactor=dict(room='reactor',use=(-1.35,-15.2),eye=(-1.35,-15.2,1.72),at=(-4,-15.2,1.45)),engine=dict(room='engine',use=(0,-34),eye=(.6,-31.0,1.75),at=(-1.8,-34.5,1.45)),tubes=dict(room='missile',use=(0,24),eye=(.5,14,1.75),at=(-.3,30,1.9)),torpedo=dict(room='torpedo',use=(-1.6,72.2),eye=(-.2,69.6,1.75),at=(0,75,1.6)),samovar=dict(room='crew',use=(2.2,48.0),eye=(2.1,47.6,1.55),at=(3.5,48.1,1.1)),pool=dict(room='crew',use=(-.7,53),eye=(.2,50.6,1.75),at=(-2.6,54.2,.6)))
 json.dump(dict(rooms=ROOMS,order=ORDER,obst=OBST,stations=ST),open(OUT+'/interior.json','w'))
+if CLAY:exec(open(HERE+'/views.py').read());sys.exit()
 bpy.ops.preferences.addon_enable(module='cycles');sc.render.engine='CYCLES';sc.cycles.device='CPU';sc.cycles.samples=SPP;sc.cycles.max_bounces=5;sc.cycles.diffuse_bounces=4;sc.cycles.sample_clamp_indirect=4
 sc.world=bpy.data.worlds.new('W');sc.world.use_nodes=True;sc.world.node_tree.nodes['Background'].inputs[0].default_value=(0,0,0,1)
 sc.render.bake.use_pass_color=False;sc.render.bake.use_pass_direct=sc.render.bake.use_pass_indirect=True;sc.render.bake.margin=0
@@ -569,6 +530,27 @@ def clean(a,ID):
     d=denoise(fill(a));edge=np.zeros((RES,RES),np.uint8);edge[:,1:]|=ID[:,1:]!=ID[:,:-1];edge[1:]|=ID[1:]!=ID[:-1];ds=cv2.distanceTransform(1-edge,cv2.DIST_L2,5);w=np.clip((ds-3)/9,0,1)[...,None];return fill(o*(1-w)+d*w)
 for m in M.values():                      # only the lamps' area lights should light the bake
     b_=m.node_tree.nodes['Principled BSDF'];m['es']=b_.inputs['Emission Strength'].default_value;b_.inputs['Emission Strength'].default_value=0
+def collapse(r,obs):
+    """small raised parts take their light from the point of the console they stand on"""
+    if not PROPS[r]:return
+    from mathutils.bvhtree import BVHTree
+    from mathutils.interpolate import poly_3d_calc
+    vs=[];ps=[];uv=[]
+    for o in obs:
+        b0=len(vs);vs+=[o.matrix_world@v.co for v in o.data.vertices];l=o.data.uv_layers['LM'].data
+        for p in o.data.polygons:ps.append([b0+i for i in p.vertices]);uv.append([l[i].uv.copy() for i in p.loop_indices])
+    t=BVHTree.FromPolygons(vs,ps);mem={}
+    for o,h in PROPS[r]:
+        l=o.data.uv_layers['LM'].data
+        for p in o.data.polygons:
+            for i,vi in zip(p.loop_indices,p.vertices):
+                k=tuple(round(q,4) for q in h[vi])
+                if k not in mem:
+                    c,n,f,d=t.find_nearest(h[vi]);w=poly_3d_calc([vs[q] for q in ps[f]],c);u=V((0,0))
+                    for a_,b_ in zip(w,uv[f]):u+=a_*b_
+                    mem[k]=u
+                l[i].uv=mem[k]
+        o.data.calc_loop_triangles();print('PROPS',r,len(o.data.loop_triangles),'tris',len(mem),'points')
 only=os.environ.get('ROOMS','').split(',') if os.environ.get('ROOMS') else ORDER
 for r in only:
     t0=time.time();obs=DYN[r];bpy.ops.object.select_all(action='DESELECT')
@@ -577,17 +559,18 @@ for r in only:
     im=bpy.data.images.new('LM_'+r,RES,RES,float_buffer=True,alpha=False);im.colorspace_settings.name='Non-Color'
     for m in M.values():n=m.node_tree.nodes['LM'];n.image=im;m.node_tree.nodes.active=n
     for o in bpy.data.objects:o.hide_render=o.type=='MESH' and o.get('room')!=r
+    if os.environ.get('NOBAKE'):collapse(r,obs);continue
     bpy.ops.object.bake(type='DIFFUSE')
     a=np.empty(RES*RES*4,np.float32);im.pixels.foreach_get(a);a=a.reshape(RES,RES,4)[::-1,:,:3]
-    a=clean(np.clip(a,0,8),islands(obs));np.save(f'{OUT}/lm_{r}.npy',a.astype(np.float16));print('BAKED',r,round(time.time()-t0),'s mean',a[a>0].mean() if (a>0).any() else 0,'p99',np.percentile(a,99),flush=True)
+    collapse(r,obs);a=clean(np.clip(a,0,8),islands(obs));np.save(f'{OUT}/lm_{r}.npy',a.astype(np.float16));print('BAKED',r,round(time.time()-t0),'s mean',a[a>0].mean() if (a>0).any() else 0,'p99',np.percentile(a,99),flush=True)
 for o in bpy.data.objects:
     if o.type=='MESH':
         o.hide_render=False
-        if 'LM' in o.data.uv_layers:o.data.uv_layers.active=o.data.uv_layers['UVMap'];o.data.uv_layers['UVMap'].active_render=True
+        if 'UVMap' in o.data.uv_layers and 'LM' in o.data.uv_layers:o.data.uv_layers.active=o.data.uv_layers['UVMap'];o.data.uv_layers['UVMap'].active_render=True
 for m in M.values():m.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=m['es']
 for r in only:
-    bpy.ops.object.select_all(action='DESELECT');[o.select_set(True) for o in DYN[r]]
-    bpy.ops.export_scene.gltf(filepath=f'{OUT}/in_{r}.glb',export_format='GLB',use_selection=True,export_image_format='NONE' ,export_apply=True,export_animations=False)
+    bpy.ops.object.select_all(action='DESELECT');[o.select_set(True) for o in DYN[r]+[q[0] for q in PROPS[r]]]
+    bpy.ops.export_scene.gltf(filepath=f'{OUT}/in_{r}.glb',export_format='GLB',use_selection=True,export_image_format='NONE' ,export_apply=True,export_animations=False,export_vertex_color='ACTIVE',export_all_vertex_colors=False)
 for m in M.values():m.node_tree.nodes['LM'].image=None
 for i in bpy.data.images:
     if i.filepath:i.pack()
